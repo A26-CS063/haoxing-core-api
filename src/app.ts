@@ -7,6 +7,10 @@ import { prisma } from './config/database.js';
 import { swaggerSpec, swaggerUiOptions } from './config/swagger.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import studentRoutes from './modules/students/students.routes.js';
+import programRoutes from './modules/programs/programs.routes.js';
+import classRoutes from './modules/classes/classes.routes.js';
+import enrollmentRoutes from './modules/enrollments/enrollments.routes.js';
+import publicRoutes from './modules/public/public.routes.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { generalLimiter } from './middlewares/rateLimit.middleware.js';
 
@@ -57,8 +61,12 @@ app.get('/api/v1/health', async (_req: Request, res: Response) => {
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
 
 // API Routes
+app.use('/api/v1/public', publicRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/students', studentRoutes);
+app.use('/api/v1/programs', programRoutes);
+app.use('/api/v1/classes', classRoutes);
+app.use('/api/v1/enrollments', enrollmentRoutes);
 
 // Global Error Handler
 app.use(errorHandler);
