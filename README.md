@@ -16,7 +16,7 @@ Centralized backend RESTful API powering administrative workflows, intelligent s
 | **API Documentation** | Swagger UI Express, OpenAPI 3.0 | Documented endpoints accessible at `/api-docs`. |
 | **Testing & Coverage** | Vitest, Supertest, @vitest/coverage-v8 | Automated unit and integration testing with V8 coverage engine. |
 | **Code Quality** | ESLint 10, Prettier | Consistent code styling and linting standards. |
-| **CI/CD** | GitHub Actions | Automated quality gates for `staging` and `main` branches. |
+| **CI/CD** | GitHub Actions | Automated quality gates on `main` branch. |
 
 ---
 
@@ -215,4 +215,4 @@ API endpoints, request/response schemas, and Bearer Token authentication are doc
 
 All contributors must read and follow the collaboration guidelines:
 - **[docs/code-conventions.md](./docs/code-conventions.md)**: Coding standards, naming conventions, Zero `any` rule, and 3-layer testing strategy.
-- **[docs/git-workflow.md](./docs/git-workflow.md)**: Branching strategy (`main` for production, `staging` for integration), Conventional Commits format, and PR checklist.
+- **[docs/git-workflow.md](./docs/git-workflow.md)**: Single-branch workflow on `main`, Conventional Commits format, and pre-push verification checklist.

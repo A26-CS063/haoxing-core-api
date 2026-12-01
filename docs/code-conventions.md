@@ -187,4 +187,4 @@ Setiap modul cukup membuat **3 jenis file test**:
 
 ## 9. Panduan Alur Kerja Git & Pull Request
 
-Seluruh kontributor wajib mengikuti alur kerja percabangan `staging` dan `main`, standar pesan komit (Conventional Commits), serta checklist Pull Request yang dirinci dalam dokumen [docs/git-workflow.md](./git-workflow.md).
+Seluruh kontributor wajib mengikuti alur kerja pada branch utama `main`, standar pesan komit (Conventional Commits), serta checklist sebelum push yang dirinci dalam dokumen [docs/git-workflow.md](./git-workflow.md).

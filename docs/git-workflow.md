@@ -1,87 +1,64 @@
 # Panduan Alur Kerja Git (Git Workflow)
 
-Panduan praktis alur kerja Git untuk kolaborasi tim di repositori **`haoxing-core-api`**.
+Panduan praktis alur kerja Git di repositori **`haoxing-core-api`**.
 
 ---
 
 ## 1. Branch Utama
 
-Repositori ini menggunakan dua branch utama:
+Repositori ini menggunakan satu branch utama:
 
-- **`main`**: Versi produksi / rilis stabil yang siap dipakai dan didemokan.
-- **`staging`**: Tempat integrasi fitur sehari-hari dan pengujian bersama tim.
+- **`main`**: Branch utama tempat pengembangan fitur, perbaikan bug, pembaruan dokumen, sekaligus versi siap demo/jalankan.
 
-Untuk pengerjaan fitur baru atau perbaikan, gunakan branch terpisah yang bersumber dari `staging`:
-
-- Fitur baru: `feat/<nama-fitur>` (contoh: `feat/students-crud`, `feat/cashbook`)
-- Perbaikan bug: `fix/<nama-bug>` (contoh: `fix/token-expiry`)
-- Pembaruan konfigurasi/tooling: `chore/<nama-tugas>` (contoh: `chore/update-deps`)
+*(Catatan: Tidak ada branch `staging` terpisah. Pengerjaan dilakukan langsung di `main`, kecuali saat memang ingin bereksperimen sementara pada branch terpisah).*
 
 ---
 
 ## 2. Alur Pengerjaan Sehari-hari
 
-### 1. Pull Updated Code
+### 1. Pull Perubahan Terbaru
 
-Sebelum mulai ngoding atau bikin branch baru, pastikan branch lokal kamu up-to-date:
+Sebelum mulai ngoding, pastikan branch `main` lokal sudah sinkron dengan remote:
 
 ```bash
-git fetch origin
-git checkout staging
-git pull origin staging
+git checkout main
+git pull origin main
 ```
 
-Jika ingin membuat branch baru untuk fitur:
+### 2. Code & Verify
+
+Setelah selesai mengubah kode, jalankan pengecekan lokal agar kode tetap rapi dan lolos GitHub Actions CI:
 
 ```bash
-git checkout -b feat/nama-fitur
-```
-
-### 2. Code & Test
-
-Setelah selesai ngoding fitur, jalankan pengecekan cepat di lokal agar saat di-push ke GitHub Actions CI langsung hijau:
-
-```bash
-npm run format
+npm run format:check
 npm run lint
-npm run test
+npx tsc --noEmit
+npm run test:coverage
 ```
 
-### 3. Commit & Push
+### 3. Commit & Push ke `main`
 
 Gunakan pesan komit yang deskriptif dan ringkas (format Conventional Commits):
 
 - `feat(students): tambah endpoint crud siswa`
 - `fix(auth): perbaiki validasi refresh token`
-- `test(students): tambah unit test service siswa`
+- `docs(api): perbarui panduan testing swagger`
 
-Lalu push ke remote:
+Lalu commit dan push langsung ke `main`:
 
 ```bash
-git push -u origin feat/nama-fitur
+git add -A
+git commit -m "feat(scope): deskripsi singkat"
+git push origin main
 ```
-
-### 4. Buka Pull Request (PR) ke `staging`
-
-- Buat Pull Request dengan target base branch: **`staging`**.
-- GitHub Actions CI otomatis menjalankan linting, type-check, dan testing.
-- Minta rekan tim untuk review dan approve sebelum di-merge.
-
-### 5. Rilis ke `main`
-
-Jika fitur-fitur di branch `staging` sudah selesai diuji dan siap dirilis atau didemokan, cukup buat PR dari `staging` menuju `main`:
-
-- Target base branch: **`main`**
-- Sumber branch: **`staging`**
-- Setelah di-merge ke `main`, versi tersebut menjadi rilis stabil terbaru.
 
 ---
 
-## 3. Checklist Sebelum Buka Pull Request
+## 3. Checklist Sebelum Push ke `main`
 
-Pastikan beberapa poin ini aman sebelum mengajukan PR:
+Pastikan beberapa poin ini aman sebelum commit dan push:
 
-- [ ] Kode sudah di-update dengan versi staging terbaru (`git fetch` / `git pull`).
+- [ ] Sudah `git pull origin main` jika ada perubahan dari rekan lain.
 - [ ] Tidak menggunakan tipe `any` (manfaatkan type-safety TypeScript).
 - [ ] Pesan respons API (`message`) menggunakan Bahasa Indonesia yang ramah pengguna.
-- [ ] Pengujian di lokal berhasil (`npm run lint` dan `npm run test` lolos).
+- [ ] Seluruh pemeriksaan lokal lolos (`npm run format:check`, `npm run lint`, `npx tsc --noEmit`, dan `npm run test:coverage`).
