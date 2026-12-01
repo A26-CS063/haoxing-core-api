@@ -34,6 +34,9 @@ All database schema changes, DTOs, validation schemas, and AI payload contracts 
 ## 3. Engineering & Quality Guardrails
 
 - Follow `docs/code-conventions.md` (Feature-Based Modular Architecture under `src/modules/<feature>/`, Zero `any`, Zod `safeParse`, types in `src/types/`).
-- Follow `docs/git-workflow.md` (branch from `staging`, PR target `staging`).
+- Follow `docs/git-workflow.md` strictly with a **branch-first rule**:
+  - **NEVER edit or implement features/fixes directly on `staging` or `main`.**
+  - Before writing or modifying code for any new task, check the active branch (`git branch --show-current`) and create/switch to a dedicated short-lived branch off `staging` first (`feat/<task>`, `fix/<task>`, or `chore/<task>`).
+  - Only after all checks pass on the task branch, merge/PR and push the changes to `staging`.
 - Language separation: English for all code identifiers, comments, internal logs, and tests; standard Indonesian for user-facing JSON `message` fields and validation errors; no emojis anywhere in code, logs, or responses.
 - Before finalizing any module, ensure `npm run format:check`, `npm run lint`, `npx tsc --noEmit`, and `npm run test:coverage` (>= 70% threshold) all pass.
