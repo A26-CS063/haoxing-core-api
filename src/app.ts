@@ -6,6 +6,7 @@ import swaggerUi from 'swagger-ui-express';
 import { prisma } from './config/database.js';
 import { swaggerSpec, swaggerUiOptions } from './config/swagger.js';
 import authRoutes from './modules/auth/auth.routes.js';
+import studentRoutes from './modules/students/students.routes.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { generalLimiter } from './middlewares/rateLimit.middleware.js';
 
@@ -57,6 +58,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOpti
 
 // API Routes
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/students', studentRoutes);
 
 // Global Error Handler
 app.use(errorHandler);

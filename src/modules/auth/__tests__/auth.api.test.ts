@@ -28,12 +28,12 @@ const mockPasswordHash = await bcrypt.hash('haoxing2026', 10);
 
 const mockAdminUser = {
   userId: 'admin-uuid-123',
+  userCode: 'U01',
   fullName: 'Admin Haoxing',
   email: 'admin@haoxing.id',
   role: 'admin' as const,
   passwordHash: mockPasswordHash,
-  createdAt: new Date(),
-  updatedAt: new Date(),
+  isActive: true,
 };
 
 describe('Auth API Endpoints', () => {

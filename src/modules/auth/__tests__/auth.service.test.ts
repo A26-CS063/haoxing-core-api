@@ -19,12 +19,12 @@ import { prisma } from '../../../config/database.js';
 
 const mockUser = {
   userId: 'user-uuid-123',
+  userCode: 'U01',
   fullName: 'Admin Haoxing',
   email: 'admin@haoxing.id',
   role: 'admin' as const,
   passwordHash: await bcrypt.hash('haoxing2026', 10),
-  createdAt: new Date(),
-  updatedAt: new Date(),
+  isActive: true,
 };
 
 describe('AuthService', () => {

@@ -50,6 +50,43 @@ export const swaggerSpec = {
           confirmNewPassword: { type: 'string', example: 'haoxingBaru2026' },
         },
       },
+      CreateStudentInput: {
+        type: 'object',
+        required: ['fullName', 'phone'],
+        properties: {
+          fullName: { type: 'string', example: 'Nadia Putri Maharani' },
+          phone: { type: 'string', example: '0812-3456-7810' },
+          city: { type: 'string', nullable: true, example: 'Surabaya' },
+          age: { type: 'integer', nullable: true, example: 22 },
+          highestHskCert: { type: 'string', nullable: true, example: 'HSK 1' },
+          status: {
+            type: 'string',
+            enum: ['calon', 'terdaftar', 'aktif', 'selesai', 'batal'],
+            default: 'calon',
+          },
+          hasPretest: { type: 'boolean', default: false },
+          recommendedHsk: { type: 'string', nullable: true, example: 'HSK 1' },
+          notes: { type: 'string', nullable: true, example: 'Minat kelas intensif pagi' },
+        },
+      },
+      UpdateStudentInput: {
+        type: 'object',
+        properties: {
+          fullName: { type: 'string', example: 'Nadia Putri Maharani' },
+          phone: { type: 'string', example: '0812-3456-7899' },
+          city: { type: 'string', nullable: true, example: 'Malang' },
+          age: { type: 'integer', nullable: true, example: 23 },
+          highestHskCert: { type: 'string', nullable: true, example: 'HSK 2' },
+          status: {
+            type: 'string',
+            enum: ['calon', 'terdaftar', 'aktif', 'selesai', 'batal'],
+          },
+          hasPretest: { type: 'boolean' },
+          recommendedHsk: { type: 'string', nullable: true, example: 'HSK 2' },
+          isArchived: { type: 'boolean' },
+          notes: { type: 'string', nullable: true },
+        },
+      },
     },
   },
   paths: {
@@ -136,6 +173,144 @@ export const swaggerSpec = {
         tags: ['Auth'],
         responses: {
           200: { description: 'Logout berhasil' },
+        },
+      },
+    },
+    '/api/v1/students': {
+      get: {
+        summary: 'Mengambil Daftar Siswa dengan Search & Filter (Admin / Pemilik)',
+        tags: ['Students'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            in: 'query',
+            name: 'search',
+            schema: { type: 'string' },
+            description: 'Cari berdasarkan nama, ID siswa, kode siswa, telepon, atau kota',
+          },
+          {
+            in: 'query',
+            name: 'status',
+            schema: { type: 'string', enum: ['calon', 'terdaftar', 'aktif', 'selesai', 'batal'] },
+            description: 'Filter berdasarkan status pendaftaran siswa',
+          },
+          {
+            in: 'query',
+            name: 'hasPretest',
+            schema: { type: 'string', enum: ['true', 'false'] },
+            description: 'Filter siswa berdasarkan status keikutsertaan pre-test',
+          },
+          {
+            in: 'query',
+            name: 'isArchived',
+            schema: { type: 'string', enum: ['true', 'false'] },
+            description: 'Filter siswa berdasarkan status arsip',
+          },
+          {
+            in: 'query',
+            name: 'page',
+            schema: { type: 'integer', default: 1 },
+            description: 'Nomor halaman paginasi',
+          },
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', default: 50 },
+            description: 'Jumlah data per halaman (maksimal 500)',
+          },
+        ],
+        responses: {
+          200: { description: 'Daftar siswa beserta ringkasan jumlah per status berhasil diambil' },
+          400: { description: 'Parameter filter tidak valid' },
+          401: { description: 'Token tidak valid atau tidak ditemukan' },
+        },
+      },
+      post: {
+        summary: 'Menambahkan Data Siswa Baru (Khusus Admin)',
+        tags: ['Students'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/CreateStudentInput' },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Data siswa berhasil ditambahkan dengan ID HX-26xxx' },
+          400: { description: 'Validasi data siswa gagal' },
+          401: { description: 'Token tidak valid atau tidak ditemukan' },
+          403: { description: 'Akses ditolak: hanya peran admin yang diizinkan' },
+        },
+      },
+    },
+    '/api/v1/students/{id}': {
+      get: {
+        summary:
+          'Mengambil Detail Lengkap Siswa beserta Riwayat Pre-Test & Kelas (Admin / Pemilik)',
+        tags: ['Students'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'string', example: 'HX-26101' },
+            description: 'ID unik siswa (format HX-26xxx)',
+          },
+        ],
+        responses: {
+          200: { description: 'Detail siswa berhasil diambil' },
+          401: { description: 'Token tidak valid atau tidak ditemukan' },
+          404: { description: 'Data siswa tidak ditemukan' },
+        },
+      },
+      patch: {
+        summary: 'Memperbarui Data Siswa (Khusus Admin)',
+        tags: ['Students'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'string', example: 'HX-26101' },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/UpdateStudentInput' },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Data siswa berhasil diperbarui' },
+          400: { description: 'Validasi pembaruan data gagal' },
+          401: { description: 'Token tidak valid atau tidak ditemukan' },
+          403: { description: 'Akses ditolak: hanya peran admin yang diizinkan' },
+          404: { description: 'Data siswa tidak ditemukan' },
+        },
+      },
+      delete: {
+        summary: 'Menghapus Data Siswa (Khusus Admin)',
+        tags: ['Students'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'string', example: 'HX-26101' },
+          },
+        ],
+        responses: {
+          200: { description: 'Data siswa berhasil dihapus' },
+          401: { description: 'Token tidak valid atau tidak ditemukan' },
+          403: { description: 'Akses ditolak: hanya peran admin yang diizinkan' },
+          404: { description: 'Data siswa tidak ditemukan' },
         },
       },
     },

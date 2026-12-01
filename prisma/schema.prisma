@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -25,13 +20,41 @@ enum StudentStatus {
   calon
   terdaftar
   aktif
+  selesai
   batal
 }
 
-enum ProgramCategory {
-  offline
+enum StudentType {
+  baru
+  lanjutan
+}
+
+enum LearningMode {
   online
-  paket
+  offline
+}
+
+enum PretestStatus {
+  tidak_perlu
+  belum
+  sudah
+  dilewati
+}
+
+enum AssessmentType {
+  pretest_wawancara
+  nilai_akhir_kelas
+}
+
+enum PaymentMethod {
+  tunai
+  qris
+  transfer
+}
+
+enum PaymentKind {
+  dp
+  pelunasan
 }
 
 enum PaymentStatus {
@@ -44,114 +67,331 @@ enum TransactionType {
   keluar
 }
 
+enum LedgerCategory {
+  pembayaran_siswa
+  sewa_studio
+  internet_listrik
+  iklan
+  gaji_pengajar
+  operasional_lain
+}
+
+enum ReviewSentiment {
+  positif
+  negatif
+}
+
 // ==========================================
 // MODELS / TABLES
 // ==========================================
 
 // 1. Users_DB
 model User {
-  userId       String           @id @default(uuid()) @map("user_id") @db.Uuid
-  fullName     String           @map("full_name")
-  email        String           @unique @map("email")
-  passwordHash String           @map("password_hash")
-  role         Role             @default(admin) @map("role")
+  userId       String   @id @default(uuid()) @map("user_id") @db.Uuid
+  userCode     String?  @unique @map("user_code")
+  fullName     String   @map("full_name")
+  email        String   @unique @map("email")
+  passwordHash String   @map("password_hash")
+  role         Role     @default(admin) @map("role")
+  isActive     Boolean  @default(true) @map("is_aktif")
 
-  managedStudents Student[]     @relation("ManagedStudents")
-  recordedTx      CashbookRefund[] @relation("RecordedTransactions")
+  managedStudents       Student[]        @relation("ManagedStudents")
+  recordedPayments      Payment[]        @relation("RecordedPayments")
+  recordedStatusChanges StatusHistory[]  @relation("StatusChangedBy")
+  updatedContents       LandingContent[] @relation("UpdatedLandingContents")
 
   @@map("users_db")
 }
 
 // 2. Student_DB
 model Student {
-  studentId       String          @id @map("student_id")
-  fullName        String          @map("full_name")
-  phone           String          @map("phone")
-  status          StudentStatus   @default(calon) @map("status")
-  hasPretest      Boolean         @default(false) @map("has_pretest")
-  recommendedHsk  String?         @map("recommended_hsk") // HSK 1 - HSK 4
-  registeredAt    DateTime        @default(now()) @map("registered_at") @db.Date
+  studentId      String        @id @map("student_id")
+  studentCode    String?       @unique @map("kode_siswa")
+  fullName       String        @map("full_name")
+  phone          String        @map("phone")
+  city           String?       @map("alamat_kota")
+  age            Int?          @map("usia")
+  highestHskCert String?       @map("sertifikat_hsk_tertinggi")
+  status         StudentStatus @default(calon) @map("status")
+  hasPretest     Boolean       @default(false) @map("has_pretest")
+  recommendedHsk String?       @map("recommended_hsk")
+  isArchived     Boolean       @default(false) @map("is_archived")
+  notes          String?       @map("catatan")
+  registeredAt   DateTime      @default(now()) @map("registered_at") @db.Date
 
-  // Relasi ke User pengelola
-  managedById     String?         @map("managed_by") @db.Uuid
-  managedBy       User?           @relation("ManagedStudents", fields: [managedById], references: [userId])
+  managedById String? @map("managed_by") @db.Uuid
+  managedBy   User?   @relation("ManagedStudents", fields: [managedById], references: [userId])
 
-  // Relasi Child
-  pretest         PretestAi?
-  enrolledClasses Enrollment[]
-  cashbookTx      CashbookRefund[]
+  assessments     Assessment[]
+  registrations   Registration[]
+  enrollments     Enrollment[]
+  payments        Payment[]
+  refunds         Refund[]
+  reviews         Review[]
+  statusHistories StatusHistory[]
 
   @@map("student_db")
 }
 
-// 3. Pretest_AI_DB
-model PretestAi {
-  pretestId       String          @id @default(uuid()) @map("pretest_id") @db.Uuid
-  studentId       String          @unique @map("student_id") // 1 student max 1 pretest
-  listeningScore  Int             @map("listening_score") // 0-100
-  readingScore    Int             @map("reading_score")   // 0-100
-  vocabScore      Int             @map("vocab_score")     // 0-100
-  predictedLevel  String          @map("predicted_level") 
-  confidenceScore Float           @map("confidence_score") 
-  evaluatedAt     DateTime        @default(now()) @map("evaluated_at")
+// 3. Teachers_DB
+model Teacher {
+  teacherId      String @id @map("teacher_id")
+  name           String @map("nama")
+  specialization String @map("spesialisasi")
 
-  student         Student         @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
+  classes     ClassSchedule[]
+  assessments Assessment[]
 
-  @@map("pretest_ai_db")
+  @@map("teachers_db")
 }
 
-// 4. Program_Class_DB
-model ProgramClass {
-  classId        String          @id @map("class_id") 
-  programCode    String          @map("program_code") 
-  programName    String          @map("program_name")
-  category       ProgramCategory @map("category")
-  hskLevel       String          @map("hsk_level")
-  priceIdr       Decimal         @map("price_idr") @db.Decimal(12, 2)
-  teacherLaoshi  String          @map("teacher_laoshi")
-  scheduleSlot   String          @map("schedule_slot")
-  startDayRule   Int             @map("start_day_rule") 
-  quotaMax       Int             @map("quota_max")
-  faqVectors     Json?           @map("faq_vectors")
+// 4. Periods_DB
+model Period {
+  periodId   String   @id @map("period_id")
+  month      String   @map("bulan")
+  startDate  DateTime @map("tanggal_mulai") @db.Date
+  endDate    DateTime @map("tanggal_selesai") @db.Date
+  dpDeadline DateTime @map("batas_dp") @db.Date
 
-  enrollments    Enrollment[]
+  classes       ClassSchedule[]
+  registrations Registration[]
 
-  @@map("program_class_db")
+  @@map("periods_db")
 }
 
-// 5. Enrollment_DB
+// 5. Programs_DB
+model Program {
+  programId         String  @id @map("program_id")
+  programName       String  @map("nama_program")
+  programType       String  @map("jenis")
+  levelCode         String  @map("level_kode")
+  availableModes    String  @map("mode_tersedia")
+  priceIdr          Decimal @map("harga_idr") @db.Decimal(12, 2)
+  defaultQuota      Int     @map("kuota")
+  sessionCount      Int     @map("jumlah_pertemuan")
+  requiresPretest   Boolean @default(false) @map("butuh_pretest")
+  requiredHskCert   String? @map("syarat_sertifikat_hsk")
+  packageComponents String? @map("komponen_paket")
+  isActive          Boolean @default(true) @map("is_aktif")
+  faqVectors        Json?   @map("faq_vectors")
+
+  classes           ClassSchedule[]
+  registrationItems RegistrationItem[] @relation("AssignedProgram")
+  requestedItems    RegistrationItem[] @relation("RequestedProgram")
+
+  @@map("programs_db")
+}
+
+// 6. Classes_DB
+model ClassSchedule {
+  classId   String @id @map("class_id")
+  periodId  String @map("period_id")
+  programId String @map("program_id")
+  groupName String @map("kelompok")
+  teacherId String @map("teacher_id")
+  room      String @map("ruang")
+  startTime String @map("jam_mulai")
+  endTime   String @map("jam_selesai")
+  quotaMax  Int    @map("kuota")
+
+  period      Period       @relation(fields: [periodId], references: [periodId], onDelete: Cascade)
+  program     Program      @relation(fields: [programId], references: [programId], onDelete: Cascade)
+  teacher     Teacher      @relation(fields: [teacherId], references: [teacherId])
+  enrollments Enrollment[]
+
+  @@map("classes_db")
+}
+
+// 7. Registrations_DB
+model Registration {
+  registrationId String        @id @map("registration_id")
+  studentId      String        @map("student_id")
+  periodId       String        @map("period_id")
+  registeredDate DateTime      @default(now()) @map("tanggal_daftar") @db.Date
+  studentType    StudentType   @default(baru) @map("jenis_siswa")
+  learningMode   LearningMode  @default(offline) @map("mode_belajar")
+  needsDorm      Boolean       @default(false) @map("butuh_asrama")
+  status         StudentStatus @default(calon) @map("status")
+  pretestStatus  PretestStatus @default(belum) @map("pretest_status")
+  totalPriceIdr  Decimal       @default(0) @map("harga_total_idr") @db.Decimal(12, 2)
+
+  student         Student            @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
+  period          Period             @relation(fields: [periodId], references: [periodId])
+  items           RegistrationItem[]
+  enrollments     Enrollment[]
+  assessments     Assessment[]
+  payments        Payment[]
+  refunds         Refund[]
+  statusHistories StatusHistory[]
+
+  @@map("registrations_db")
+}
+
+// 8. Registration_Items_DB
+model RegistrationItem {
+  itemId             String  @id @map("item_id")
+  registrationId     String  @map("registration_id")
+  programId          String  @map("program_id")
+  requestedProgramId String  @map("program_diminta_id")
+  priceIdr           Decimal @map("harga_idr") @db.Decimal(12, 2)
+
+  registration     Registration @relation(fields: [registrationId], references: [registrationId], onDelete: Cascade)
+  program          Program      @relation("AssignedProgram", fields: [programId], references: [programId])
+  requestedProgram Program      @relation("RequestedProgram", fields: [requestedProgramId], references: [programId])
+  enrollments      Enrollment[]
+
+  @@map("registration_items_db")
+}
+
+// 9. Enrollment_DB
 model Enrollment {
-  enrollmentId    String          @id @default(uuid()) @map("enrollment_id") @db.Uuid
-  studentId       String          @map("student_id")
-  classId         String          @map("class_id")
-  scheduleSlot    String          @map("schedule_slot")
-  conflictChecked Boolean         @default(false) @map("conflict_checked")
-  quotaVerified   Boolean         @default(false) @map("quota_verified")
-  paymentStatus   PaymentStatus   @default(belum) @map("payment_status")
-  paidAmountIdr   Decimal         @default(0) @map("paid_amount_idr") @db.Decimal(12, 2)
-  enrolledAt      DateTime        @default(now()) @map("enrolled_at")
+  enrollmentId    String   @id @map("enrollment_id")
+  registrationId  String   @map("registration_id")
+  itemId          String   @map("item_id")
+  studentId       String   @map("student_id")
+  classId         String   @map("class_id")
+  conflictChecked Boolean  @default(false) @map("conflict_checked")
+  quotaVerified   Boolean  @default(false) @map("quota_verified")
+  enrolledAt      DateTime @default(now()) @map("enrolled_at")
 
-  student         Student         @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
-  programClass    ProgramClass    @relation(fields: [classId], references: [classId], onDelete: Cascade)
+  registration     Registration     @relation(fields: [registrationId], references: [registrationId], onDelete: Cascade)
+  registrationItem RegistrationItem @relation(fields: [itemId], references: [itemId], onDelete: Cascade)
+  student          Student          @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
+  classSchedule    ClassSchedule    @relation(fields: [classId], references: [classId], onDelete: Cascade)
 
   @@map("enrollment_db")
 }
 
-// 6. Cashbook_Refund_DB
-model CashbookRefund {
-  txId            String          @id @map("tx_id")
-  studentId       String?         @map("student_id") 
-  recordedBy      String          @map("recorded_by") @db.Uuid
-  txDate          DateTime        @default(now()) @map("tx_date") @db.Date
-  txType          TransactionType @map("tx_type") 
-  amountIdr       Decimal         @map("amount_idr") @db.Decimal(12, 2)
-  refundId        String?         @map("refund_id") 
-  hadPretestFlag  Boolean         @default(false) @map("had_pretest_flag")
-  refundReason    String?         @map("refund_reason")
-  noRefundPolicy  Boolean         @default(true) @map("no_refund_policy")
+// 10. Assessments_DB (6-component DS interview scoring & AI recommendation)
+model Assessment {
+  assessmentId        String         @id @map("assessment_id")
+  studentId           String         @map("student_id")
+  registrationId      String?        @map("registration_id")
+  assessmentType      AssessmentType @default(pretest_wawancara) @map("jenis_penilaian")
+  requestedLevel      String         @map("level_diminta")
+  evaluatorId         String?        @map("penilai_id")
+  assessmentDate      DateTime       @default(now()) @map("tanggal") @db.Date
+  pronunciationScore  Float          @map("skor_pelafalan")
+  fluencyScore        Float          @map("skor_kelancaran")
+  grammarScore        Float          @map("skor_tata_bahasa")
+  vocabScore          Float          @map("skor_kosakata")
+  toneScore           Float          @map("skor_nada")
+  communicationScore  Float          @map("skor_komunikasi")
+  totalScore          Float          @map("skor_total")
+  modelSuggestedLevel String?        @map("level_saran_model")
+  confidenceScore     Float?         @map("confidence_score")
+  finalLaoshiLevel    String?        @map("level_final_laoshi")
+  laoshiNotes         String?        @map("catatan_laoshi")
+  isValidated         Boolean        @default(false) @map("is_validated")
 
-  student         Student?        @relation(fields: [studentId], references: [studentId])
-  recorder        User            @relation("RecordedTransactions", fields: [recordedBy], references: [userId])
+  student      Student       @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
+  registration Registration? @relation(fields: [registrationId], references: [registrationId], onDelete: SetNull)
+  evaluator    Teacher?      @relation(fields: [evaluatorId], references: [teacherId], onDelete: SetNull)
 
-  @@map("cashbook_refund_db")
+  @@map("assessments_db")
+}
+
+// 11. Payments_DB
+model Payment {
+  paymentId      String        @id @map("payment_id")
+  registrationId String        @map("registration_id")
+  studentId      String        @map("student_id")
+  paidDate       DateTime      @default(now()) @map("tanggal_bayar") @db.Date
+  amountIdr      Decimal       @map("jumlah_idr") @db.Decimal(12, 2)
+  method         PaymentMethod @map("metode")
+  paymentKind    PaymentKind   @map("jenis")
+  recordedBy     String?       @map("diinput_oleh") @db.Uuid
+
+  registration  Registration @relation(fields: [registrationId], references: [registrationId], onDelete: Cascade)
+  student       Student      @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
+  recorder      User?        @relation("RecordedPayments", fields: [recordedBy], references: [userId], onDelete: SetNull)
+  ledgerEntries Ledger[]
+
+  @@map("payments_db")
+}
+
+// 12. Ledger_DB (Digital Cashbook)
+model Ledger {
+  txId        String          @id @map("tx_id")
+  txDate      DateTime        @default(now()) @map("tanggal") @db.Date
+  txType      TransactionType @map("tipe")
+  category    LedgerCategory  @map("kategori")
+  description String          @map("deskripsi")
+  amountIdr   Decimal         @map("nominal_idr") @db.Decimal(12, 2)
+  paymentId   String?         @map("payment_id")
+
+  payment Payment? @relation(fields: [paymentId], references: [paymentId], onDelete: SetNull)
+
+  @@map("ledger_db")
+}
+
+// 13. Refunds_DB
+model Refund {
+  refundId         String   @id @map("refund_id")
+  registrationId   String   @map("registration_id")
+  studentId        String   @map("student_id")
+  requestDate      DateTime @default(now()) @map("tanggal_permintaan") @db.Date
+  reason           String   @map("alasan")
+  hasAttendedClass Boolean  @default(false) @map("sudah_ikut_kelas")
+  isEligible       Boolean  @default(false) @map("dapat_dipertimbangkan")
+  noRefundPolicy   Boolean  @default(true) @map("no_refund_policy")
+  notes            String?  @map("catatan")
+
+  registration Registration @relation(fields: [registrationId], references: [registrationId], onDelete: Cascade)
+  student      Student      @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
+
+  @@map("refunds_db")
+}
+
+// 14. Status_History_DB
+model StatusHistory {
+  historyId      String         @id @map("history_id")
+  registrationId String         @map("registration_id")
+  studentId      String         @map("student_id")
+  oldStatus      StudentStatus? @map("status_lama")
+  newStatus      StudentStatus  @map("status_baru")
+  cancelStage    String?        @map("tahap_batal")
+  reasonCategory String?        @map("alasan_kategori")
+  reasonNotes    String?        @map("alasan_catatan")
+  changedById    String?        @map("diubah_oleh") @db.Uuid
+  changedAt      DateTime       @default(now()) @map("waktu_perubahan")
+
+  registration Registration @relation(fields: [registrationId], references: [registrationId], onDelete: Cascade)
+  student      Student      @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
+  changedBy    User?        @relation("StatusChangedBy", fields: [changedById], references: [userId], onDelete: SetNull)
+
+  @@map("status_history_db")
+}
+
+// 15. Reviews_DB (Student feedback & AE sentiment)
+model Review {
+  reviewId       String           @id @map("review_id")
+  studentId      String           @map("student_id")
+  reviewDate     DateTime         @default(now()) @map("tanggal") @db.Date
+  rating         Int              @map("rating")
+  reviewText     String           @map("teks_ulasan")
+  sentimentLabel ReviewSentiment? @map("label_sentimen")
+  labelSource    String?          @map("sumber_label")
+
+  student Student @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
+
+  @@map("reviews_db")
+}
+
+// 16. Landing_Contents_DB (CMS for Public Landing Page)
+model LandingContent {
+  contentId    String   @id @default(uuid()) @map("content_id") @db.Uuid
+  sectionKey   String   @unique @map("section_key")
+  title        String   @map("title")
+  subtitle     String?  @map("subtitle")
+  bodyText     String   @map("body_text")
+  imageUrl     String?  @map("image_url")
+  metadataJson Json?    @map("metadata_json")
+  isPublished  Boolean  @default(false) @map("is_published")
+  updatedById  String?  @map("updated_by") @db.Uuid
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  updatedBy User? @relation("UpdatedLandingContents", fields: [updatedById], references: [userId], onDelete: SetNull)
+
+  @@map("landing_contents_db")
 }
