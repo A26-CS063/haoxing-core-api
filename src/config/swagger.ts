@@ -626,10 +626,30 @@ export const swaggerSpec = {
 };
 
 export const swaggerUiOptions: swaggerUi.SwaggerUiOptions = {
-  customCssUrl: 'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.11.0/swagger-ui.min.css',
+  customCssUrl: 'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.35.1/swagger-ui.css',
   customJs: [
-    'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.11.0/swagger-ui-bundle.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.11.0/swagger-ui-standalone-preset.js',
+    'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.35.1/swagger-ui-bundle.js',
+    'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.35.1/swagger-ui-standalone-preset.js',
   ],
+  customCss: `
+    html.dark-mode body {
+      background: #14171a;
+      color: #e4e6e6;
+    }
+    .swagger-ui .topbar .topbar-wrapper {
+      justify-content: space-between;
+    }
+    .swagger-ui .topbar .dark-mode-toggle {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+    }
+    .swagger-ui .topbar .dark-mode-toggle button {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      padding: 4px;
+    }
+  `,
   customSiteTitle: 'Haoxing Core API - Swagger Docs',
 };
