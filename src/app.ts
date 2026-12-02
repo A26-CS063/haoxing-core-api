@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import swaggerUi from 'swagger-ui-express';
 import { prisma } from './config/database.js';
+import { env } from './config/env.js';
 import { swaggerSpec, swaggerUiOptions } from './config/swagger.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import studentRoutes from './modules/students/students.routes.js';
@@ -18,12 +19,28 @@ import { generalLimiter } from './middlewares/rateLimit.middleware.js';
 
 const app = express();
 
+const allowedOrigins = env.CORS_ORIGIN
+  ? env.CORS_ORIGIN.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+  : [];
+
+app.set('trust proxy', 1);
 app.use(
   helmet({
     contentSecurityPolicy: false,
   })
 );
-app.use(cors());
+app.use(
+  cors(
+    allowedOrigins.length > 0
+      ? {
+          origin: allowedOrigins,
+          credentials: true,
+        }
+      : undefined
+  )
+);
 app.use(morgan('dev'));
 app.use(express.json());
 app.use('/api/v1', generalLimiter);

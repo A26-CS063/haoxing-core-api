@@ -11,6 +11,8 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().default('haoxing_refresh_jwt_secret_2026'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   REDIS_URL: z.string().optional(),
+  CORS_ORIGIN: z.string().optional(),
+  APP_URL: z.string().optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

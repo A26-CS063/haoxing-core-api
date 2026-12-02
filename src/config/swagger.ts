@@ -12,6 +12,10 @@ export const swaggerSpec = {
   },
   servers: [
     {
+      url: '/',
+      description: 'Active Server (Current Origin)',
+    },
+    {
       url: 'http://localhost:3000',
       description: 'Local Development Server',
     },
