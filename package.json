@@ -18,7 +18,8 @@
     "prisma:generate": "prisma generate",
     "prisma:studio": "prisma studio",
     "prisma:seed": "tsx prisma/seed.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "vercel-build": "prisma generate && esbuild src/app.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/app.mjs"
   },
   "keywords": [],
   "author": "",
