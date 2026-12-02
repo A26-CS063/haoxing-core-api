@@ -271,9 +271,52 @@ Digunakan untuk halaman Landing Page Public (tanpa login).
   ```
 - **Status Code:** `201 Created`, `400 Bad Request`, `403 Forbidden`, `404 Not Found`, **`409 Conflict`** (kuota penuh, sudah terdaftar di kelas yang sama, atau jadwal siswa bentrok di jam & periode yang sama).
 
-#### 4. `DELETE /api/v1/enrollments/{id}`
-- **Akses:** Khusus **`admin`**.
-- **Path Parameter:** `id` (**Wajib**) — `enrollmentId` (contoh: `"E00001"`).
+- **DELETE:** `DELETE /api/v1/enrollments/{id}` (Khusus `admin`, `id` = `enrollmentId` contoh `"E00001"`).
+
+---
+
+### H. Finance (`/api/v1/finance`)
+
+#### 1. Pembayaran Siswa (`/payments`)
+- `GET /api/v1/finance/payments` (`admin`, `pemilik`) — Query opsional: `search`, `registrationId`, `studentId`, `method` (`tunai | qris | transfer`), `paymentKind` (`dp | pelunasan`), `month` (`YYYY-MM`), `startDate`, `endDate`, `page`, `limit`.
+- `GET /api/v1/finance/payments/{id}` (`admin`, `pemilik`) — Detail pembayaran + ringkasan `totalPaidForRegistrationIdr` & `remainingBalanceIdr`.
+- `POST /api/v1/finance/payments` (Khusus `admin`) — Otomatis mencatat transaksi `masuk` (`pembayaran_siswa`) ke buku kas `Ledger`:
+
+| Field | Status | Tipe | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `registrationId` | **Wajib** | `string` | ID registrasi siswa (contoh: `"G0001"`). |
+| `amountIdr` | **Wajib** | `number` | Nominal pembayaran (> 0). |
+| `method` | **Wajib** | `'tunai' \| 'qris' \| 'transfer'` | Metode pembayaran. |
+| `paymentKind` | **Wajib** | `'dp' \| 'pelunasan'` | Jenis pembayaran. |
+| `studentId` | Opsional | `string` | Jika diisi, harus sesuai dengan pemilik `registrationId`. |
+| `paidDate` | Opsional | `YYYY-MM-DD` | Default tanggal hari ini. |
+| `description` | Opsional | `string` | Keterangan tambahan pada entri kas. |
+
+- `DELETE /api/v1/finance/payments/{id}` (Khusus `admin`) — Menghapus pembayaran beserta entri kas yang tertaut.
+
+#### 2. Buku Kas Digital (`/ledger`)
+- `GET /api/v1/finance/ledger` (`admin`, `pemilik`) — Query opsional: `search`, `txType` (`masuk | keluar`), `category` (`pembayaran_siswa | sewa_studio | internet_listrik | iklan | gaji_pengajar | operasional_lain`), `month`, `startDate`, `endDate`, `page`, `limit`.
+- `POST /api/v1/finance/ledger` (Khusus `admin`) — Wajib: `txType`, `category`, `description`, `amountIdr`. Opsional: `txDate` (`YYYY-MM-DD`).
+- `PATCH /api/v1/finance/ledger/{id}` & `DELETE /api/v1/finance/ledger/{id}` (Khusus `admin`) — Ditolak `409 Conflict` jika entri kas tertaut ke pembayaran siswa (harus dihapus melalui endpoint `payments`).
+
+#### 3. Pengajuan Refund (`/refunds`)
+- `GET /api/v1/finance/refunds` (`admin`, `pemilik`) — Query opsional: `search`, `registrationId`, `studentId`, `hasAttendedClass` (`true | false`), `isEligible` (`true | false`), `startDate`, `endDate`, `page`, `limit`.
+- `POST /api/v1/finance/refunds` (Khusus `admin`) — Wajib: `registrationId`, `reason`. Opsional: `studentId`, `requestDate`, `hasAttendedClass` (jika dikosongkan, sistem otomatis mengecek kehadiran dari data enrollment), `notes`.
+- `PATCH /api/v1/finance/refunds/{id}` (Khusus `admin`) — Opsional (minimal 1): `hasAttendedClass`, `isEligible`, `notes`.
+
+#### 4. Laporan Keuangan, Export CSV & Cetak Laporan (`/reports/*`)
+- `GET /api/v1/finance/reports/summary` (`admin`, `pemilik`) — Query opsional: `month` (`YYYY-MM`), `year` (`YYYY`), `startDate`, `endDate`, `txType`, `category`.
+- `GET /api/v1/finance/reports/export` (`admin`, `pemilik`) — Query opsional sama + `exportType` (`ledger | payments`, default `ledger`). Mengembalikan file CSV (`text/csv`).
+- `GET /api/v1/finance/reports/print` (`admin`, `pemilik`) — Mengembalikan payload JSON siap cetak beserta ringkasan kategori, metode bayar, refund, dan daftar transaksi.
+
+---
+
+### I. Reviews (`/api/v1/reviews`)
+
+- `GET /api/v1/reviews` (`admin`, `pemilik`) — Query opsional: `search`, `studentId`, `rating` (`1..5`), `sentimentLabel` (`positif | negatif`), `page`, `limit`.
+- `GET /api/v1/reviews/{id}` (`admin`, `pemilik`) — Detail 1 ulasan siswa.
+- `POST /api/v1/reviews` (Khusus `admin`) — Wajib: `studentId`, `rating` (`1..5`), `reviewText`. Opsional: `reviewDate` (`YYYY-MM-DD`), `sentimentLabel` (`positif | negatif | null`), `labelSource`.
+- `PATCH /api/v1/reviews/{id}` & `DELETE /api/v1/reviews/{id}` (Khusus `admin`).
 
 ---
 
@@ -283,6 +326,7 @@ Digunakan untuk halaman Landing Page Public (tanpa login).
 2. **Auth Flow:** Jalankan `POST /api/v1/auth/login` dengan akun `admin@haoxing.id` -> salin `accessToken` -> klik **Authorize** dan tempel tokennya -> cek `GET /api/v1/auth/me` (`200 OK`).
 3. **Students CRUD:** Tambah siswa baru lewat `POST /api/v1/students` (cukup isi `fullName` & `phone`) -> cek ID otomatis `HX-26xxx` -> uji input kosong `{ "fullName": "  ", "phone": "" }` (`400 Bad Request`).
 4. **Pre-flight & Enroll:** Ambil `classId` dari `GET /api/v1/classes` -> uji `GET /api/v1/enrollments/check-conflict?studentId=<ID>&classId=<CLASS_ID>` -> lanjut `POST /api/v1/enrollments` (`201 Created`).
-5. **Test Bentrok & RBAC:**
+5. **Finance & Reports:** Uji `GET /api/v1/finance/reports/summary?year=2026`, tambah pembayaran via `POST /api/v1/finance/payments` -> cek otomatis masuk ke `GET /api/v1/finance/ledger`, lalu uji `GET /api/v1/finance/reports/export?month=2026-11`.
+6. **Test Bentrok & RBAC:**
    - Daftarkan siswa yang sama ke kelas lain di periode & jam bentrok -> harus ditolak `409 Conflict`.
-   - Login ulang memakai `pemilik@haoxing.id`, ganti token di **Authorize**, lalu coba `POST /api/v1/students` -> harus ditolak `403 Forbidden`.
+   - Login ulang memakai `pemilik@haoxing.id`, ganti token di **Authorize**, lalu coba `POST /api/v1/students` atau `POST /api/v1/finance/payments` -> harus ditolak `403 Forbidden`.

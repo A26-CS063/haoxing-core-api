@@ -157,6 +157,106 @@ export const swaggerSpec = {
           needsDorm: { type: 'boolean', default: false },
         },
       },
+      CreatePaymentInput: {
+        type: 'object',
+        required: ['registrationId', 'amountIdr', 'method', 'paymentKind'],
+        properties: {
+          registrationId: { type: 'string', example: 'G0001' },
+          studentId: { type: 'string', example: 'S0001' },
+          paidDate: { type: 'string', format: 'date', example: '2026-12-02' },
+          amountIdr: { type: 'number', example: 500000 },
+          method: { type: 'string', enum: ['tunai', 'qris', 'transfer'], example: 'transfer' },
+          paymentKind: { type: 'string', enum: ['dp', 'pelunasan'], example: 'dp' },
+          description: { type: 'string', example: 'Pembayaran G0001 (dp)' },
+        },
+      },
+      CreateLedgerInput: {
+        type: 'object',
+        required: ['txType', 'category', 'description', 'amountIdr'],
+        properties: {
+          txDate: { type: 'string', format: 'date', example: '2026-12-02' },
+          txType: { type: 'string', enum: ['masuk', 'keluar'], example: 'keluar' },
+          category: {
+            type: 'string',
+            enum: [
+              'pembayaran_siswa',
+              'sewa_studio',
+              'internet_listrik',
+              'iklan',
+              'gaji_pengajar',
+              'operasional_lain',
+            ],
+            example: 'internet_listrik',
+          },
+          description: { type: 'string', example: 'Pembayaran tagihan internet Desember 2026' },
+          amountIdr: { type: 'number', example: 450000 },
+        },
+      },
+      UpdateLedgerInput: {
+        type: 'object',
+        properties: {
+          txDate: { type: 'string', format: 'date', example: '2026-12-02' },
+          txType: { type: 'string', enum: ['masuk', 'keluar'] },
+          category: {
+            type: 'string',
+            enum: [
+              'pembayaran_siswa',
+              'sewa_studio',
+              'internet_listrik',
+              'iklan',
+              'gaji_pengajar',
+              'operasional_lain',
+            ],
+          },
+          description: { type: 'string' },
+          amountIdr: { type: 'number' },
+        },
+      },
+      CreateRefundInput: {
+        type: 'object',
+        required: ['registrationId', 'reason'],
+        properties: {
+          registrationId: { type: 'string', example: 'G0079' },
+          studentId: { type: 'string', example: 'S0079' },
+          requestDate: { type: 'string', format: 'date', example: '2026-12-02' },
+          reason: { type: 'string', example: 'Jadwal kerja bentrok' },
+          hasAttendedClass: { type: 'boolean', example: false },
+          notes: { type: 'string', nullable: true, example: 'Menunggu persetujuan pemilik' },
+        },
+      },
+      UpdateRefundInput: {
+        type: 'object',
+        properties: {
+          hasAttendedClass: { type: 'boolean' },
+          isEligible: { type: 'boolean' },
+          notes: { type: 'string', nullable: true },
+        },
+      },
+      CreateReviewInput: {
+        type: 'object',
+        required: ['studentId', 'rating', 'reviewText'],
+        properties: {
+          studentId: { type: 'string', example: 'S0001' },
+          reviewDate: { type: 'string', format: 'date', example: '2026-12-02' },
+          rating: { type: 'integer', minimum: 1, maximum: 5, example: 5 },
+          reviewText: {
+            type: 'string',
+            example: 'Laoshi sangat sabar dan materi HSK 1 mudah dipahami.',
+          },
+          sentimentLabel: { type: 'string', nullable: true, enum: ['positif', 'negatif'] },
+          labelSource: { type: 'string', nullable: true, example: 'admin_manual' },
+        },
+      },
+      UpdateReviewInput: {
+        type: 'object',
+        properties: {
+          reviewDate: { type: 'string', format: 'date' },
+          rating: { type: 'integer', minimum: 1, maximum: 5 },
+          reviewText: { type: 'string' },
+          sentimentLabel: { type: 'string', nullable: true, enum: ['positif', 'negatif'] },
+          labelSource: { type: 'string', nullable: true },
+        },
+      },
     },
   },
   paths: {
@@ -619,6 +719,378 @@ export const swaggerSpec = {
         responses: {
           200: { description: 'Pendaftaran kelas berhasil dibatalkan' },
           404: { description: 'Data tidak ditemukan' },
+        },
+      },
+    },
+    '/api/v1/finance/payments': {
+      get: {
+        summary: 'Daftar Riwayat Pembayaran Siswa (Admin / Pemilik)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'search', schema: { type: 'string' } },
+          { in: 'query', name: 'registrationId', schema: { type: 'string' } },
+          { in: 'query', name: 'studentId', schema: { type: 'string' } },
+          {
+            in: 'query',
+            name: 'method',
+            schema: { type: 'string', enum: ['tunai', 'qris', 'transfer'] },
+          },
+          {
+            in: 'query',
+            name: 'paymentKind',
+            schema: { type: 'string', enum: ['dp', 'pelunasan'] },
+          },
+          { in: 'query', name: 'month', schema: { type: 'string', example: '2026-11' } },
+          { in: 'query', name: 'startDate', schema: { type: 'string', format: 'date' } },
+          { in: 'query', name: 'endDate', schema: { type: 'string', format: 'date' } },
+          { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', default: 50 } },
+        ],
+        responses: {
+          200: { description: 'Daftar pembayaran dan total nominal terpaginasi' },
+        },
+      },
+      post: {
+        summary: 'Catat Pembayaran Siswa & Sinkron Otomatis ke Buku Kas (Khusus Admin)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/CreatePaymentInput' } },
+          },
+        },
+        responses: {
+          201: { description: 'Pembayaran tercatat dan otomatis masuk ke buku kas Ledger' },
+          400: { description: 'Validasi gagal atau studentId tidak sesuai registrasi' },
+          403: { description: 'Akses ditolak untuk peran selain admin' },
+          404: { description: 'Data registrasi siswa tidak ditemukan' },
+        },
+      },
+    },
+    '/api/v1/finance/payments/{id}': {
+      get: {
+        summary: 'Detail Pembayaran & Sisa Tagihan Registrasi (Admin / Pemilik)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'Detail pembayaran berhasil diambil' },
+          404: { description: 'Data pembayaran tidak ditemukan' },
+        },
+      },
+      delete: {
+        summary: 'Hapus Pembayaran & Entri Kas Terkait (Khusus Admin)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'Pembayaran dan entri kas terkait berhasil dihapus' },
+          404: { description: 'Data pembayaran tidak ditemukan' },
+        },
+      },
+    },
+    '/api/v1/finance/ledger': {
+      get: {
+        summary: 'Daftar Transaksi Buku Kas Digital (Admin / Pemilik)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'search', schema: { type: 'string' } },
+          { in: 'query', name: 'txType', schema: { type: 'string', enum: ['masuk', 'keluar'] } },
+          {
+            in: 'query',
+            name: 'category',
+            schema: {
+              type: 'string',
+              enum: [
+                'pembayaran_siswa',
+                'sewa_studio',
+                'internet_listrik',
+                'iklan',
+                'gaji_pengajar',
+                'operasional_lain',
+              ],
+            },
+          },
+          { in: 'query', name: 'month', schema: { type: 'string', example: '2026-11' } },
+          { in: 'query', name: 'startDate', schema: { type: 'string', format: 'date' } },
+          { in: 'query', name: 'endDate', schema: { type: 'string', format: 'date' } },
+          { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', default: 50 } },
+        ],
+        responses: {
+          200: {
+            description: 'Daftar transaksi kas beserta total masuk, keluar, dan net cashflow',
+          },
+        },
+      },
+      post: {
+        summary: 'Catat Transaksi Pemasukan / Pengeluaran Manual (Khusus Admin)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/CreateLedgerInput' } },
+          },
+        },
+        responses: {
+          201: { description: 'Transaksi buku kas berhasil dicatat' },
+          400: { description: 'Validasi transaksi gagal' },
+        },
+      },
+    },
+    '/api/v1/finance/ledger/{id}': {
+      get: {
+        summary: 'Detail Transaksi Buku Kas (Admin / Pemilik)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'Detail transaksi berhasil diambil' },
+          404: { description: 'Transaksi tidak ditemukan' },
+        },
+      },
+      patch: {
+        summary: 'Perbarui Transaksi Buku Kas Manual (Khusus Admin)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/UpdateLedgerInput' } },
+          },
+        },
+        responses: {
+          200: { description: 'Transaksi berhasil diperbarui' },
+          404: { description: 'Transaksi tidak ditemukan' },
+          409: {
+            description: 'Transaksi yang berasal dari pembayaran siswa tidak dapat diubah manual',
+          },
+        },
+      },
+      delete: {
+        summary: 'Hapus Transaksi Buku Kas Manual (Khusus Admin)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'Transaksi berhasil dihapus' },
+          404: { description: 'Transaksi tidak ditemukan' },
+          409: { description: 'Transaksi pembayaran siswa harus dihapus lewat endpoint payments' },
+        },
+      },
+    },
+    '/api/v1/finance/refunds': {
+      get: {
+        summary: 'Daftar Pengajuan Refund (Admin / Pemilik)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'search', schema: { type: 'string' } },
+          { in: 'query', name: 'registrationId', schema: { type: 'string' } },
+          { in: 'query', name: 'studentId', schema: { type: 'string' } },
+          { in: 'query', name: 'hasAttendedClass', schema: { type: 'boolean' } },
+          { in: 'query', name: 'isEligible', schema: { type: 'boolean' } },
+          { in: 'query', name: 'startDate', schema: { type: 'string', format: 'date' } },
+          { in: 'query', name: 'endDate', schema: { type: 'string', format: 'date' } },
+          { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', default: 50 } },
+        ],
+        responses: {
+          200: { description: 'Daftar pengajuan refund beserta ringkasan kelayakan' },
+        },
+      },
+      post: {
+        summary: 'Buat Pengajuan Refund & Cek Kebijakan Kehadiran Kelas (Khusus Admin)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/CreateRefundInput' } },
+          },
+        },
+        responses: {
+          201: { description: 'Pengajuan refund berhasil dicatat' },
+          400: { description: 'Validasi gagal atau studentId tidak cocok' },
+          404: { description: 'Data registrasi siswa tidak ditemukan' },
+        },
+      },
+    },
+    '/api/v1/finance/refunds/{id}': {
+      get: {
+        summary: 'Detail Pengajuan Refund (Admin / Pemilik)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'Detail pengajuan refund berhasil diambil' },
+          404: { description: 'Data tidak ditemukan' },
+        },
+      },
+      patch: {
+        summary: 'Perbarui Status Kelayakan / Catatan Refund (Khusus Admin)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/UpdateRefundInput' } },
+          },
+        },
+        responses: {
+          200: { description: 'Status pengajuan refund berhasil diperbarui' },
+          404: { description: 'Data tidak ditemukan' },
+        },
+      },
+    },
+    '/api/v1/finance/reports/summary': {
+      get: {
+        summary: 'Ringkasan Laporan Keuangan Bulanan / Periode (Admin / Pemilik)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'month', schema: { type: 'string', example: '2026-11' } },
+          { in: 'query', name: 'year', schema: { type: 'string', example: '2026' } },
+          { in: 'query', name: 'startDate', schema: { type: 'string', format: 'date' } },
+          { in: 'query', name: 'endDate', schema: { type: 'string', format: 'date' } },
+          { in: 'query', name: 'txType', schema: { type: 'string', enum: ['masuk', 'keluar'] } },
+          {
+            in: 'query',
+            name: 'category',
+            schema: {
+              type: 'string',
+              enum: [
+                'pembayaran_siswa',
+                'sewa_studio',
+                'internet_listrik',
+                'iklan',
+                'gaji_pengajar',
+                'operasional_lain',
+              ],
+            },
+          },
+        ],
+        responses: {
+          200: { description: 'Ringkasan kas, kategori, metode bayar, tren bulanan, dan refund' },
+        },
+      },
+    },
+    '/api/v1/finance/reports/export': {
+      get: {
+        summary: 'Export CSV Buku Kas / Pembayaran (Admin / Pemilik)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            in: 'query',
+            name: 'exportType',
+            schema: { type: 'string', enum: ['ledger', 'payments'], default: 'ledger' },
+          },
+          { in: 'query', name: 'month', schema: { type: 'string', example: '2026-11' } },
+          { in: 'query', name: 'year', schema: { type: 'string', example: '2026' } },
+          { in: 'query', name: 'startDate', schema: { type: 'string', format: 'date' } },
+          { in: 'query', name: 'endDate', schema: { type: 'string', format: 'date' } },
+          { in: 'query', name: 'txType', schema: { type: 'string', enum: ['masuk', 'keluar'] } },
+        ],
+        responses: {
+          200: { description: 'File CSV siap unduh (text/csv)' },
+        },
+      },
+    },
+    '/api/v1/finance/reports/print': {
+      get: {
+        summary: 'Payload JSON Siap Cetak Laporan Keuangan (Admin / Pemilik)',
+        tags: ['Finance'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'month', schema: { type: 'string', example: '2026-11' } },
+          { in: 'query', name: 'year', schema: { type: 'string', example: '2026' } },
+          { in: 'query', name: 'startDate', schema: { type: 'string', format: 'date' } },
+          { in: 'query', name: 'endDate', schema: { type: 'string', format: 'date' } },
+        ],
+        responses: {
+          200: { description: 'Payload terstruktur untuk tampilan cetak / PDF' },
+        },
+      },
+    },
+    '/api/v1/reviews': {
+      get: {
+        summary: 'Daftar Ulasan Siswa & Statistik Sentimen (Admin / Pemilik)',
+        tags: ['Reviews'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'search', schema: { type: 'string' } },
+          { in: 'query', name: 'studentId', schema: { type: 'string' } },
+          { in: 'query', name: 'rating', schema: { type: 'integer', minimum: 1, maximum: 5 } },
+          {
+            in: 'query',
+            name: 'sentimentLabel',
+            schema: { type: 'string', enum: ['positif', 'negatif'] },
+          },
+          { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', default: 50 } },
+        ],
+        responses: {
+          200: { description: 'Daftar ulasan beserta rata-rata rating dan hitungan sentimen' },
+        },
+      },
+      post: {
+        summary: 'Tambah Ulasan Siswa (Khusus Admin)',
+        tags: ['Reviews'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/CreateReviewInput' } },
+          },
+        },
+        responses: {
+          201: { description: 'Ulasan siswa berhasil ditambahkan' },
+          404: { description: 'Data siswa tidak ditemukan' },
+        },
+      },
+    },
+    '/api/v1/reviews/{id}': {
+      get: {
+        summary: 'Detail Ulasan Siswa (Admin / Pemilik)',
+        tags: ['Reviews'],
+        security: [{ BearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'Detail ulasan berhasil diambil' },
+          404: { description: 'Data ulasan tidak ditemukan' },
+        },
+      },
+      patch: {
+        summary: 'Perbarui Ulasan / Label Sentimen (Khusus Admin)',
+        tags: ['Reviews'],
+        security: [{ BearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/UpdateReviewInput' } },
+          },
+        },
+        responses: {
+          200: { description: 'Data ulasan berhasil diperbarui' },
+          404: { description: 'Data ulasan tidak ditemukan' },
+        },
+      },
+      delete: {
+        summary: 'Hapus Ulasan Siswa (Khusus Admin)',
+        tags: ['Reviews'],
+        security: [{ BearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'Data ulasan berhasil dihapus' },
+          404: { description: 'Data ulasan tidak ditemukan' },
         },
       },
     },

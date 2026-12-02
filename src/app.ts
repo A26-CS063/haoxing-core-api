@@ -10,7 +10,9 @@ import studentRoutes from './modules/students/students.routes.js';
 import programRoutes from './modules/programs/programs.routes.js';
 import classRoutes from './modules/classes/classes.routes.js';
 import enrollmentRoutes from './modules/enrollments/enrollments.routes.js';
+import financeRoutes from './modules/finance/finance.routes.js';
 import publicRoutes from './modules/public/public.routes.js';
+import reviewsRoutes from './modules/reviews/reviews.routes.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { generalLimiter } from './middlewares/rateLimit.middleware.js';
 
@@ -67,6 +69,8 @@ app.use('/api/v1/students', studentRoutes);
 app.use('/api/v1/programs', programRoutes);
 app.use('/api/v1/classes', classRoutes);
 app.use('/api/v1/enrollments', enrollmentRoutes);
+app.use('/api/v1/finance', financeRoutes);
+app.use('/api/v1/reviews', reviewsRoutes);
 
 // Global Error Handler
 app.use(errorHandler);
