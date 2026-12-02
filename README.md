@@ -2,6 +2,10 @@
 
 Centralized backend RESTful API powering administrative workflows, intelligent student placement assessments, class scheduling, and financial management for **Haoxing Mandarin Center** (Capstone Project A26-CS063).
 
+- **Live Base URL (Vercel):** `https://haoxing-core-api.vercel.app/`
+- **Live Swagger Docs:** `https://haoxing-core-api.vercel.app/api-docs`
+- **Live Health Check:** `https://haoxing-core-api.vercel.app/api/v1/health`
+
 ---
 
 ## 1. Core Tech Stack
@@ -16,7 +20,7 @@ Centralized backend RESTful API powering administrative workflows, intelligent s
 | **API Documentation** | Swagger UI Express, OpenAPI 3.0 | Documented endpoints accessible at `/api-docs`. |
 | **Testing & Coverage** | Vitest, Supertest, @vitest/coverage-v8 | Automated unit and integration testing with V8 coverage engine. |
 | **Code Quality** | ESLint 10, Prettier | Consistent code styling and linting standards. |
-| **CI/CD** | GitHub Actions | Automated quality gates on `main` branch. |
+| **Hosting & CI/CD** | Vercel Serverless, GitHub Actions | Auto-deployed from `main` to `https://haoxing-core-api.vercel.app/` with automated CI quality gates. |
 
 ---
 
@@ -97,33 +101,39 @@ haoxing-core-api/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml             # GitHub Actions CI pipeline
+├── api/
+│   └── index.mjs              # Vercel Serverless Function entrypoint
 ├── docs/
+│   ├── api-testing-guide.md   # Swagger endpoint & parameter testing reference
 │   ├── code-conventions.md    # Coding and testing conventions guide
-│   ├── git-workflow.md        # Branching, PR, and commit message guide
-│   ├── erd-db-schema.png      # Entity Relationship Diagram
-│   └── flow-system.png        # Business workflow diagram
+│   ├── git-workflow.md        # Single-branch main workflow & checklist
+│   └── diagrams/              # Official system & admin dashboard flowcharts
 ├── prisma/
 │   ├── schema.prisma          # Prisma ORM data models
-│   ├── seed.ts                # Initial seeder for Admin, Owner, Classes, and Students
+│   ├── seed.ts                # Seeder for Admin, Owner, CMS, and DS datasets
 │   └── migrations/            # Database schema migration history
+├── public/
+│   └── robots.txt             # Vercel static output directory marker
 ├── src/
 │   ├── config/                # Database, environment, Redis, and Swagger configurations
 │   ├── middlewares/           # Authentication, rate limiting, and error handling middlewares
 │   ├── modules/               # Feature-based business modules
 │   │   ├── auth/              # Authentication, refresh token, password, and profile
-│   │   │   ├── __tests__/     # Schema, service, and API integration tests
-│   │   │   ├── auth.schema.ts
-│   │   │   ├── auth.service.ts
-│   │   │   ├── auth.controller.ts
-│   │   │   └── auth.routes.ts
-│   │   └── students/          # Student management module (CRUD)
+│   │   ├── public/            # Unauthenticated landing-page catalog endpoints
+│   │   ├── students/          # Student management module (CRUD)
+│   │   ├── programs/          # Program catalogs, teachers, and periods
+│   │   ├── classes/           # Class schedules with teacher & room conflict guards
+│   │   ├── enrollments/       # Class enrollment with quota & schedule conflict guards
+│   │   ├── finance/           # Payments, ledger cashbook, refunds, reports & CSV export
+│   │   └── reviews/           # Student reviews and sentiment tracking
 │   ├── types/                 # Global TypeScript definitions
 │   ├── app.ts                 # Express application initialization
-│   └── server.ts              # Server bootstrap entry point
+│   └── server.ts              # Local server bootstrap entry point
 ├── .env.example               # Environment variables template
 ├── eslint.config.js           # ESLint flat configuration
 ├── package.json               # Dependencies and npm scripts
 ├── tsconfig.json              # TypeScript compiler configuration
+├── vercel.json                # Vercel deployment & rewrite configuration
 └── vitest.config.ts           # Vitest test runner configuration
 ```
 
@@ -199,20 +209,25 @@ haoxing-core-api/
 | `npm run prisma:generate` | Regenerates local Prisma Client. |
 | `npm run prisma:seed` | Populates database with initial seed data. |
 | `npm run prisma:studio` | Opens Prisma Studio visual database browser. |
+| `npm run vercel-build` | Generates Prisma Client and bundles `src/app.ts` into `dist/app.mjs` for Vercel Serverless. |
 
 ---
 
-## 6. API Documentation
+## 6. API Documentation & Live Deployment
 
 API endpoints, request/response schemas, and Bearer Token authentication are documented and accessible via:
 
-- **Swagger UI:** `http://localhost:3000/api-docs`
-- **Health Check:** `http://localhost:3000/api/v1/health`
+- **Production Base URL:** `https://haoxing-core-api.vercel.app/`
+- **Production Swagger UI:** `https://haoxing-core-api.vercel.app/api-docs`
+- **Production Health Check:** `https://haoxing-core-api.vercel.app/api/v1/health`
+- **Local Swagger UI:** `http://localhost:3000/api-docs`
+- **Local Health Check:** `http://localhost:3000/api/v1/health`
 
 ---
 
 ## 7. Git Workflow & Collaboration
 
 All contributors must read and follow the collaboration guidelines:
+- **[docs/api-testing-guide.md](./docs/api-testing-guide.md)**: Swagger testing steps and required/optional parameter reference for every endpoint.
 - **[docs/code-conventions.md](./docs/code-conventions.md)**: Coding standards, naming conventions, Zero `any` rule, and 3-layer testing strategy.
 - **[docs/git-workflow.md](./docs/git-workflow.md)**: Single-branch workflow on `main`, Conventional Commits format, and pre-push verification checklist.

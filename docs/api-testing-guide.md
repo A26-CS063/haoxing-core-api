@@ -1,14 +1,15 @@
 # Panduan Testing & Referensi Parameter Swagger API (`haoxing-core-api`)
 
-Dokumen ini menjadi panduan praktis bagi tim Frontend, Backend, maupun penguji untuk melakukan testing seluruh endpoint aktif melalui **Swagger UI** (`http://localhost:3000/api-docs`).
+Dokumen ini menjadi panduan praktis bagi tim Frontend, Backend, maupun penguji untuk melakukan testing seluruh endpoint aktif melalui **Swagger UI** (`https://haoxing-core-api.vercel.app/api-docs` untuk server online, atau `http://localhost:3000/api-docs` untuk lokal).
 
 ---
 
 ## 1. Persiapan Sebelum Testing di Swagger UI
 
-1. Jalankan server lokal dengan `npm run dev` (berjalan di `http://localhost:3000`).
-2. Buka browser ke `http://localhost:3000/api-docs`.
-3. Lakukan login melalui endpoint `POST /api/v1/auth/login` menggunakan salah satu akun seeder:
+1. **Pilih server:**
+   - **Online (Production Vercel):** langsung buka `https://haoxing-core-api.vercel.app/api-docs` (pastikan dropdown *Servers* di Swagger berada di `/ - Active Server (Current Origin)`).
+   - **Lokal:** jalankan `npm run dev`, lalu buka `http://localhost:3000/api-docs`.
+2. Lakukan login melalui endpoint `POST /api/v1/auth/login` menggunakan salah satu akun seeder:
    - **Admin (Akses Penuh Read & Write):** `admin@haoxing.id` / password: `haoxing2026`
    - **Pemilik (Read-Only Monitoring):** `pemilik@haoxing.id` / password: `haoxing2026`
 4. Salin nilai `accessToken` dari respons JSON login.
