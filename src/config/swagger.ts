@@ -261,6 +261,18 @@ export const swaggerSpec = {
           labelSource: { type: 'string', nullable: true },
         },
       },
+      AskFaqInput: {
+        type: 'object',
+        required: ['pertanyaan'],
+        properties: {
+          pertanyaan: {
+            type: 'string',
+            minLength: 3,
+            maxLength: 500,
+            example: 'halo mau tanya tanya kelas nih',
+          },
+        },
+      },
     },
   },
   paths: {
@@ -1095,6 +1107,93 @@ export const swaggerSpec = {
         responses: {
           200: { description: 'Data ulasan berhasil dihapus' },
           404: { description: 'Data ulasan tidak ditemukan' },
+        },
+      },
+    },
+    '/api/v1/public/faq': {
+      post: {
+        summary: 'Tanya Asisten Gen AI FAQ Publik via Backend (Landing Page)',
+        tags: ['Public Catalog'],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/AskFaqInput' } },
+          },
+        },
+        responses: {
+          200: { description: 'Jawaban AI berhasil dihasilkan dan riwayat tersimpan di database' },
+          400: { description: 'Pertanyaan FAQ tidak valid' },
+          429: { description: 'Melebihi batas rate limit permintaan FAQ' },
+          502: { description: 'Layanan Gen AI mengembalikan error atau format tidak sesuai' },
+          503: { description: 'Layanan Gen AI sedang tidak dapat dihubungi' },
+          504: { description: 'Layanan Gen AI melebihi batas waktu respons' },
+        },
+      },
+    },
+    '/api/v1/faq': {
+      post: {
+        summary: 'Tanya Asisten Gen AI FAQ dari Dashboard (Admin / Pemilik)',
+        tags: ['FAQ Gen AI'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/AskFaqInput' } },
+          },
+        },
+        responses: {
+          200: { description: 'Jawaban AI berhasil dihasilkan dan riwayat tersimpan di database' },
+          400: { description: 'Pertanyaan FAQ tidak valid' },
+          502: { description: 'Layanan Gen AI gagal memproses pertanyaan' },
+          503: { description: 'Layanan Gen AI sedang tidak tersedia' },
+          504: { description: 'Layanan Gen AI timeout' },
+        },
+      },
+    },
+    '/api/v1/faq/history': {
+      get: {
+        summary: 'Riwayat Pertanyaan & Hasil Layanan Gen AI FAQ (Admin / Pemilik)',
+        tags: ['FAQ Gen AI'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'search', schema: { type: 'string' } },
+          { in: 'query', name: 'status', schema: { type: 'string', enum: ['success', 'failed'] } },
+          { in: 'query', name: 'mode', schema: { type: 'string', example: 'generative' } },
+          { in: 'query', name: 'startDate', schema: { type: 'string', format: 'date' } },
+          { in: 'query', name: 'endDate', schema: { type: 'string', format: 'date' } },
+          { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', default: 50 } },
+        ],
+        responses: {
+          200: {
+            description: 'Daftar riwayat FAQ beserta statistik sukses/gagal dan rata-rata latensi',
+          },
+        },
+      },
+    },
+    '/api/v1/faq/history/{id}': {
+      get: {
+        summary: 'Detail Riwayat Gen AI FAQ (Admin / Pemilik)',
+        tags: ['FAQ Gen AI'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          200: { description: 'Detail riwayat FAQ berhasil diambil' },
+          404: { description: 'Data riwayat FAQ tidak ditemukan' },
+        },
+      },
+      delete: {
+        summary: 'Hapus Riwayat Gen AI FAQ (Khusus Admin)',
+        tags: ['FAQ Gen AI'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          200: { description: 'Data riwayat FAQ berhasil dihapus' },
+          404: { description: 'Data riwayat FAQ tidak ditemukan' },
         },
       },
     },

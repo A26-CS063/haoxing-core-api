@@ -81,6 +81,11 @@ enum ReviewSentiment {
   negatif
 }
 
+enum FaqQueryStatus {
+  success
+  failed
+}
+
 // ==========================================
 // MODELS / TABLES
 // ==========================================
@@ -99,6 +104,7 @@ model User {
   recordedPayments      Payment[]        @relation("RecordedPayments")
   recordedStatusChanges StatusHistory[]  @relation("StatusChangedBy")
   updatedContents       LandingContent[] @relation("UpdatedLandingContents")
+  requestedFaqHistories FaqHistory[]     @relation("RequestedFaqHistories")
 
   @@map("users_db")
 }
@@ -394,4 +400,23 @@ model LandingContent {
   updatedBy User? @relation("UpdatedLandingContents", fields: [updatedById], references: [userId], onDelete: SetNull)
 
   @@map("landing_contents_db")
+}
+
+// 17. Faq_Histories_DB (Persistent history of Gen AI FAQ queries & failures)
+model FaqHistory {
+  faqId          String         @id @default(uuid()) @map("faq_id") @db.Uuid
+  question       String         @map("pertanyaan")
+  answer         String?        @map("jawaban")
+  sources        Json?          @map("sumber")
+  mode           String?        @map("mode")
+  status         FaqQueryStatus @default(success) @map("status")
+  errorMessage   String?        @map("pesan_error")
+  responseTimeMs Int?           @map("waktu_respon_ms")
+  clientIp       String?        @map("ip_pengguna")
+  requestedById  String?        @map("diminta_oleh") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  requestedBy User? @relation("RequestedFaqHistories", fields: [requestedById], references: [userId], onDelete: SetNull)
+
+  @@map("faq_histories_db")
 }

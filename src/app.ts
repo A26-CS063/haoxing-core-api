@@ -11,6 +11,7 @@ import studentRoutes from './modules/students/students.routes.js';
 import programRoutes from './modules/programs/programs.routes.js';
 import classRoutes from './modules/classes/classes.routes.js';
 import enrollmentRoutes from './modules/enrollments/enrollments.routes.js';
+import faqRoutes from './modules/faq/faq.routes.js';
 import financeRoutes from './modules/finance/finance.routes.js';
 import publicRoutes from './modules/public/public.routes.js';
 import reviewsRoutes from './modules/reviews/reviews.routes.js';
@@ -88,6 +89,7 @@ app.use('/api/v1/classes', classRoutes);
 app.use('/api/v1/enrollments', enrollmentRoutes);
 app.use('/api/v1/finance', financeRoutes);
 app.use('/api/v1/reviews', reviewsRoutes);
+app.use('/api/v1/faq', faqRoutes);
 
 // Global Error Handler
 app.use(errorHandler);

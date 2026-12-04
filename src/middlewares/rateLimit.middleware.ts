@@ -38,3 +38,16 @@ export const authLimiter = rateLimit({
     message: 'Terlalu banyak percobaan login yang gagal. Silakan coba lagi setelah 15 menit.',
   },
 });
+
+// 3. FAQ Gen AI Limiter: Maksimal 20 pertanyaan FAQ per 15 menit per IP
+export const faqLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: getStore('rl:faq:'),
+  message: {
+    success: false,
+    message: 'Terlalu banyak pertanyaan ke asisten AI FAQ. Silakan coba lagi beberapa menit lagi.',
+  },
+});

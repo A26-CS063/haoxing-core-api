@@ -321,9 +321,35 @@ Digunakan untuk halaman Landing Page Public (tanpa login).
 
 ---
 
+### J. FAQ Gen AI Proxy & History (`/api/v1/public/faq` & `/api/v1/faq`)
+
+#### 1. `POST /api/v1/public/faq` (Publik) & `POST /api/v1/faq` (`admin`, `pemilik`)
+- **Fungsi:** Meneruskan pertanyaan ke layanan Gen AI FastAPI melalui backend (tidak langsung dari Frontend), mengembalikan `jawaban`, `sumber`, `mode`, serta menyimpan seluruh riwayat sukses maupun gagal/timeout secara persisten ke tabel `faq_histories_db`.
+- **Rate Limit:** Maksimal 20 request / 15 menit per IP.
+- **Request Body (JSON):**
+
+| Field | Status | Tipe | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `pertanyaan` | **Wajib** | `string` (3–500 karakter) | Pertanyaan calon siswa/pengguna (juga mendukung alias `question`). |
+
+- **Contoh JSON:**
+  ```json
+  {
+    "pertanyaan": "halo mau tanya tanya kelas nih"
+  }
+  ```
+- **Status Code:** `200 OK`, `400 Bad Request`, `429 Too Many Requests`, `502 Bad Gateway`, `503 Service Unavailable`, `504 Gateway Timeout`.
+
+#### 2. Riwayat Hasil Gen AI (`/api/v1/faq/history`)
+- `GET /api/v1/faq/history` (`admin`, `pemilik`) — Query opsional: `search`, `status` (`success | failed`), `mode`, `startDate`, `endDate`, `page`, `limit`.
+- `GET /api/v1/faq/history/{id}` (`admin`, `pemilik`) — `id` UUID riwayat FAQ.
+- `DELETE /api/v1/faq/history/{id}` (Khusus `admin`).
+
+---
+
 ## 3. Urutan Skenario Uji Cepat di Swagger UI
 
-1. **Public Check:** Coba `GET /api/v1/public/programs` dan `GET /api/v1/public/classes` tanpa login (`200 OK`).
+1. **Public Check:** Coba `GET /api/v1/public/programs`, `GET /api/v1/public/classes`, dan `POST /api/v1/public/faq` tanpa login (`200 OK`).
 2. **Auth Flow:** Jalankan `POST /api/v1/auth/login` dengan akun `admin@haoxing.id` -> salin `accessToken` -> klik **Authorize** dan tempel tokennya -> cek `GET /api/v1/auth/me` (`200 OK`).
 3. **Students CRUD:** Tambah siswa baru lewat `POST /api/v1/students` (cukup isi `fullName` & `phone`) -> cek ID otomatis `HX-26xxx` -> uji input kosong `{ "fullName": "  ", "phone": "" }` (`400 Bad Request`).
 4. **Pre-flight & Enroll:** Ambil `classId` dari `GET /api/v1/classes` -> uji `GET /api/v1/enrollments/check-conflict?studentId=<ID>&classId=<CLASS_ID>` -> lanjut `POST /api/v1/enrollments` (`201 Created`).
