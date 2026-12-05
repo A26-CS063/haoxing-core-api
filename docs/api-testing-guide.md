@@ -169,9 +169,11 @@ Digunakan untuk halaman Landing Page Public (tanpa login).
 - **Akses:** Protected (`admin`, `pemilik`).
 - **Query Parameters (semua Opsional):** `search`, `programType`, `isActive` (`'true' | 'false'`), `requiresPretest` (`'true' | 'false'`).
 
-#### 2. `GET /api/v1/programs/teachers` & `GET /api/v1/programs/periods`
-- **Akses:** Protected (`admin`, `pemilik`).
-- **Parameter:** Tidak ada (mengambil daftar `teacherId` dan `periodId` untuk dropdown pembuatan jadwal kelas).
+#### 2. Teachers & Periods (`/api/v1/programs/teachers` & `/api/v1/programs/periods`)
+- `GET /api/v1/programs/teachers` & `GET /api/v1/programs/teachers/{id}` (`admin`, `pemilik`) — Mengambil daftar dan detail pengajar (`teacherId`).
+- `POST /api/v1/programs/teachers`, `PATCH /api/v1/programs/teachers/{id}`, `DELETE /api/v1/programs/teachers/{id}` (Khusus `admin`) — Tambah/ubah/hapus pengajar (`name`, `specialization`), otomatis mengosongkan cache `teachers` & `classes`, dan menolak hapus `409` jika masih terikat jadwal kelas atau penilaian.
+- `GET /api/v1/programs/periods` & `GET /api/v1/programs/periods/{id}` (`admin`, `pemilik`) — Mengambil daftar dan detail periode (`periodId`).
+- `POST /api/v1/programs/periods`, `PATCH /api/v1/programs/periods/{id}`, `DELETE /api/v1/programs/periods/{id}` (Khusus `admin`) — Buka/ubah/hapus periode (`month` format `YYYY-MM`, `startDate`, `endDate`, `dpDeadline`), otomatis mengosongkan cache `periods` & `classes`, menolak duplikat bulan/ID (`409`) serta hapus periode yang masih dipakai kelas/registrasi (`409`).
 
 #### 3. `GET /api/v1/programs/{id}`
 - **Akses:** Protected (`admin`, `pemilik`).

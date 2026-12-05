@@ -10,12 +10,38 @@ vi.mock('../../../config/database.js', () => ({
       update: vi.fn(),
       delete: vi.fn(),
     },
-    teacher: { findMany: vi.fn() },
-    period: { findMany: vi.fn() },
+    teacher: {
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    },
+    period: {
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    },
+  },
+}));
+
+vi.mock('../../../config/redis.js', () => ({
+  redisClient: null,
+  isRedisConnected: false,
+  CacheService: {
+    get: vi.fn().mockResolvedValue(null),
+    set: vi.fn().mockResolvedValue(undefined),
+    del: vi.fn().mockResolvedValue(undefined),
+    getVersion: vi.fn().mockResolvedValue(1),
+    bumpVersion: vi.fn().mockResolvedValue(undefined),
   },
 }));
 
 import { prisma } from '../../../config/database.js';
+import { CacheService } from '../../../config/redis.js';
 
 const mockProgram = {
   programId: 'P01',
@@ -111,5 +137,124 @@ describe('ProgramService', () => {
     const deleted = await ProgramService.deleteProgram('P01');
     expect(deleted.deleted).toBe(true);
     expect(deleted.data?.programId).toBe('P01');
+  });
+
+  it('Teacher CRUD should generate T11 sequential ID, guard in_use, and invalidate caches', async () => {
+    vi.mocked(prisma.teacher.findMany).mockResolvedValueOnce([{ teacherId: 'T10' }] as never);
+    vi.mocked(prisma.teacher.create).mockResolvedValueOnce({
+      teacherId: 'T11',
+      name: 'Lin Laoshi',
+      specialization: 'HSK 4',
+    });
+
+    const created = await ProgramService.createTeacher({
+      name: 'Lin Laoshi',
+      specialization: 'HSK 4',
+    });
+    expect(created.teacherId).toBe('T11');
+    expect(CacheService.del).toHaveBeenCalledWith('programs:teachers:all');
+    expect(CacheService.bumpVersion).toHaveBeenCalledWith('classes');
+
+    vi.mocked(prisma.teacher.findUnique).mockResolvedValueOnce(null);
+    expect(await ProgramService.updateTeacher('T99', { name: 'X' })).toBeNull();
+
+    vi.mocked(prisma.teacher.findUnique).mockResolvedValueOnce({
+      teacherId: 'T11',
+      name: 'Lin Laoshi',
+      specialization: 'HSK 4',
+    });
+    vi.mocked(prisma.teacher.update).mockResolvedValueOnce({
+      teacherId: 'T11',
+      name: 'Lin Updated',
+      specialization: 'HSK 5',
+    });
+    const updated = await ProgramService.updateTeacher('T11', {
+      name: 'Lin Updated',
+      specialization: 'HSK 5',
+    });
+    expect(updated?.name).toBe('Lin Updated');
+
+    vi.mocked(prisma.teacher.findUnique).mockResolvedValueOnce({
+      teacherId: 'T01',
+      name: 'Tirza',
+      specialization: 'HSK 4A',
+      _count: { classes: 1, assessments: 0 },
+    } as never);
+    expect(await ProgramService.deleteTeacher('T01')).toEqual({
+      deleted: false,
+      reason: 'in_use',
+    });
+
+    vi.mocked(prisma.teacher.findUnique).mockResolvedValueOnce({
+      teacherId: 'T11',
+      name: 'Lin Updated',
+      specialization: 'HSK 5',
+      _count: { classes: 0, assessments: 0 },
+    } as never);
+    vi.mocked(prisma.teacher.delete).mockResolvedValueOnce({
+      teacherId: 'T11',
+      name: 'Lin Updated',
+      specialization: 'HSK 5',
+    });
+    const deletedTeacher = await ProgramService.deleteTeacher('T11');
+    expect(deletedTeacher.deleted).toBe(true);
+  });
+
+  it('Period CRUD should derive PR202701 ID, enforce unique month/date rules, and invalidate caches', async () => {
+    vi.mocked(prisma.period.findFirst).mockResolvedValueOnce(null);
+    vi.mocked(prisma.period.create).mockResolvedValueOnce({
+      periodId: 'PR202701',
+      month: '2027-01',
+      startDate: new Date('2027-01-11T00:00:00.000Z'),
+      endDate: new Date('2027-02-05T00:00:00.000Z'),
+      dpDeadline: new Date('2027-01-09T00:00:00.000Z'),
+    });
+
+    const created = await ProgramService.createPeriod({
+      month: '2027-01',
+      startDate: '2027-01-11',
+      endDate: '2027-02-05',
+      dpDeadline: '2027-01-09',
+    });
+    expect(created.created).toBe(true);
+    expect(created.data?.periodId).toBe('PR202701');
+    expect(CacheService.del).toHaveBeenCalledWith('programs:periods:all');
+    expect(CacheService.bumpVersion).toHaveBeenCalledWith('classes');
+
+    vi.mocked(prisma.period.findFirst).mockResolvedValueOnce({ periodId: 'PR202701' } as never);
+    const conflictCreate = await ProgramService.createPeriod({
+      month: '2027-01',
+      startDate: '2027-01-11',
+      endDate: '2027-02-05',
+      dpDeadline: '2027-01-09',
+    });
+    expect(conflictCreate.created).toBe(false);
+    expect(conflictCreate.errorType).toBe('conflict');
+
+    vi.mocked(prisma.period.findUnique).mockResolvedValueOnce({
+      periodId: 'PR202701',
+      month: '2027-01',
+      startDate: new Date('2027-01-11T00:00:00.000Z'),
+      endDate: new Date('2027-02-05T00:00:00.000Z'),
+      dpDeadline: new Date('2027-01-09T00:00:00.000Z'),
+    });
+    const invalidDateUpdate = await ProgramService.updatePeriod('PR202701', {
+      dpDeadline: '2027-02-20',
+    });
+    expect(invalidDateUpdate.updated).toBe(false);
+    expect(invalidDateUpdate.errorType).toBe('invalid_dates');
+
+    vi.mocked(prisma.period.findUnique).mockResolvedValueOnce({
+      periodId: 'PR202701',
+      month: '2027-01',
+      startDate: new Date('2027-01-11T00:00:00.000Z'),
+      endDate: new Date('2027-02-05T00:00:00.000Z'),
+      dpDeadline: new Date('2027-01-09T00:00:00.000Z'),
+      _count: { classes: 0, registrations: 2 },
+    } as never);
+    expect(await ProgramService.deletePeriod('PR202701')).toEqual({
+      deleted: false,
+      reason: 'in_use',
+    });
   });
 });

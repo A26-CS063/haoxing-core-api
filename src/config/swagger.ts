@@ -479,6 +479,45 @@ export const swaggerSpec = {
           },
         },
       },
+      CreateTeacherInput: {
+        type: 'object',
+        required: ['name', 'specialization'],
+        properties: {
+          name: { type: 'string', maxLength: 100, example: 'Lin Laoshi' },
+          specialization: {
+            type: 'string',
+            maxLength: 255,
+            example: 'HSK 4, Grammar 4, Shuo 3',
+          },
+        },
+      },
+      UpdateTeacherInput: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', maxLength: 100, example: 'Lin Laoshi' },
+          specialization: { type: 'string', maxLength: 255, example: 'HSK 5, Shuo 4' },
+        },
+      },
+      CreatePeriodInput: {
+        type: 'object',
+        required: ['month', 'startDate', 'endDate', 'dpDeadline'],
+        properties: {
+          periodId: { type: 'string', example: 'PR202701' },
+          month: { type: 'string', example: '2027-01' },
+          startDate: { type: 'string', format: 'date', example: '2027-01-11' },
+          endDate: { type: 'string', format: 'date', example: '2027-02-05' },
+          dpDeadline: { type: 'string', format: 'date', example: '2027-01-09' },
+        },
+      },
+      UpdatePeriodInput: {
+        type: 'object',
+        properties: {
+          month: { type: 'string', example: '2027-01' },
+          startDate: { type: 'string', format: 'date' },
+          endDate: { type: 'string', format: 'date' },
+          dpDeadline: { type: 'string', format: 'date' },
+        },
+      },
     },
   },
   paths: {
@@ -768,6 +807,71 @@ export const swaggerSpec = {
         security: [{ BearerAuth: [] }],
         responses: { 200: { description: 'Daftar pengajar berhasil diambil' } },
       },
+      post: {
+        summary: 'Tambah Pengajar / Laoshi Baru (Khusus Admin)',
+        tags: ['Programs'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/CreateTeacherInput' } },
+          },
+        },
+        responses: {
+          201: { description: 'Pengajar baru berhasil ditambahkan' },
+          400: { description: 'Validasi data pengajar gagal' },
+          403: { description: 'Hanya admin yang diizinkan' },
+        },
+      },
+    },
+    '/api/v1/programs/teachers/{id}': {
+      get: {
+        summary: 'Detail Pengajar / Laoshi (Admin / Pemilik)',
+        tags: ['Programs'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string', example: 'T01' } },
+        ],
+        responses: {
+          200: { description: 'Detail pengajar berhasil diambil' },
+          404: { description: 'Data pengajar tidak ditemukan' },
+        },
+      },
+      patch: {
+        summary: 'Perbarui Data Pengajar / Laoshi (Khusus Admin)',
+        tags: ['Programs'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string', example: 'T01' } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/UpdateTeacherInput' } },
+          },
+        },
+        responses: {
+          200: { description: 'Data pengajar berhasil diperbarui' },
+          400: { description: 'Validasi pembaruan data pengajar gagal' },
+          404: { description: 'Data pengajar tidak ditemukan' },
+        },
+      },
+      delete: {
+        summary: 'Hapus Pengajar / Laoshi (Khusus Admin)',
+        tags: ['Programs'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string', example: 'T11' } },
+        ],
+        responses: {
+          200: { description: 'Data pengajar berhasil dihapus' },
+          404: { description: 'Data pengajar tidak ditemukan' },
+          409: {
+            description:
+              'Pengajar tidak dapat dihapus karena masih memiliki jadwal kelas atau riwayat penilaian',
+          },
+        },
+      },
     },
     '/api/v1/programs/periods': {
       get: {
@@ -775,6 +879,88 @@ export const swaggerSpec = {
         tags: ['Programs'],
         security: [{ BearerAuth: [] }],
         responses: { 200: { description: 'Daftar periode berhasil diambil' } },
+      },
+      post: {
+        summary: 'Buka Periode Kelas Baru (Khusus Admin)',
+        tags: ['Programs'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/CreatePeriodInput' } },
+          },
+        },
+        responses: {
+          201: { description: 'Periode baru berhasil ditambahkan' },
+          400: { description: 'Validasi data periode gagal' },
+          403: { description: 'Hanya admin yang diizinkan' },
+          409: { description: 'Periode untuk bulan atau ID tersebut sudah terdaftar' },
+        },
+      },
+    },
+    '/api/v1/programs/periods/{id}': {
+      get: {
+        summary: 'Detail Periode Kelas (Admin / Pemilik)',
+        tags: ['Programs'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'string', example: 'PR202701' },
+          },
+        ],
+        responses: {
+          200: { description: 'Detail periode berhasil diambil' },
+          404: { description: 'Data periode tidak ditemukan' },
+        },
+      },
+      patch: {
+        summary: 'Perbarui Data Periode Kelas (Khusus Admin)',
+        tags: ['Programs'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'string', example: 'PR202701' },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/UpdatePeriodInput' } },
+          },
+        },
+        responses: {
+          200: { description: 'Data periode berhasil diperbarui' },
+          400: { description: 'Validasi pembaruan atau rentang tanggal periode tidak valid' },
+          404: { description: 'Data periode tidak ditemukan' },
+          409: { description: 'Periode untuk bulan tersebut sudah terdaftar' },
+        },
+      },
+      delete: {
+        summary: 'Hapus Periode Kelas (Khusus Admin)',
+        tags: ['Programs'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'string', example: 'PR202701' },
+          },
+        ],
+        responses: {
+          200: { description: 'Data periode berhasil dihapus' },
+          404: { description: 'Data periode tidak ditemukan' },
+          409: {
+            description:
+              'Periode tidak dapat dihapus karena masih memiliki jadwal kelas atau pendaftaran siswa',
+          },
+        },
       },
     },
     '/api/v1/programs/{id}': {

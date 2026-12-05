@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidIsoDate } from '../finance/finance.schema.js';
 
 const optionalQueryBool = (fieldName: string) =>
   z.preprocess(
@@ -98,3 +99,115 @@ export const updateProgramSchema = z
 export type ProgramQueryInput = z.infer<typeof programQuerySchema>;
 export type CreateProgramInput = z.infer<typeof createProgramSchema>;
 export type UpdateProgramInput = z.infer<typeof updateProgramSchema>;
+
+// ==========================================
+// TEACHER SCHEMAS
+// ==========================================
+
+export const teacherIdParamSchema = z.object({
+  id: z.string({ message: 'ID pengajar wajib diisi' }).trim().min(1, 'ID pengajar wajib diisi'),
+});
+
+export const createTeacherSchema = z.object({
+  name: z
+    .string({ message: 'Nama pengajar wajib diisi' })
+    .trim()
+    .min(1, 'Nama pengajar wajib diisi')
+    .max(100, 'Nama pengajar maksimal 100 karakter'),
+  specialization: z
+    .string({ message: 'Spesialisasi pengajar wajib diisi' })
+    .trim()
+    .min(1, 'Spesialisasi pengajar wajib diisi')
+    .max(255, 'Spesialisasi pengajar maksimal 255 karakter'),
+});
+
+export const updateTeacherSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, 'Nama pengajar tidak boleh kosong')
+      .max(100, 'Nama pengajar maksimal 100 karakter')
+      .optional(),
+    specialization: z
+      .string()
+      .trim()
+      .min(1, 'Spesialisasi pengajar tidak boleh kosong')
+      .max(255, 'Spesialisasi pengajar maksimal 255 karakter')
+      .optional(),
+  })
+  .refine((data) => Object.values(data).some((v) => v !== undefined), {
+    message: 'Minimal satu field harus diisi untuk pembaruan data pengajar',
+  });
+
+export type CreateTeacherInput = z.infer<typeof createTeacherSchema>;
+export type UpdateTeacherInput = z.infer<typeof updateTeacherSchema>;
+
+// ==========================================
+// PERIOD SCHEMAS
+// ==========================================
+
+const MONTH_FORMAT_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
+const PERIOD_ID_REGEX = /^[A-Za-z0-9_-]{2,32}$/;
+
+const isoDateFieldSchema = (label: string) =>
+  z
+    .string({ message: `${label} wajib diisi` })
+    .trim()
+    .refine(isValidIsoDate, {
+      message: `${label} harus menggunakan format YYYY-MM-DD yang valid`,
+    });
+
+export const periodIdParamSchema = z.object({
+  id: z.string({ message: 'ID periode wajib diisi' }).trim().min(1, 'ID periode wajib diisi'),
+});
+
+export const createPeriodSchema = z
+  .object({
+    periodId: z
+      .string()
+      .trim()
+      .regex(PERIOD_ID_REGEX, 'ID periode hanya boleh berisi huruf, angka, _ atau -')
+      .optional(),
+    month: z
+      .string({ message: 'Bulan periode wajib diisi' })
+      .trim()
+      .regex(MONTH_FORMAT_REGEX, 'Format bulan periode harus YYYY-MM (contoh: 2026-12)'),
+    startDate: isoDateFieldSchema('Tanggal mulai periode'),
+    endDate: isoDateFieldSchema('Tanggal selesai periode'),
+    dpDeadline: isoDateFieldSchema('Batas pembayaran DP'),
+  })
+  .superRefine((data, ctx) => {
+    if (data.startDate >= data.endDate) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['endDate'],
+        message: 'Tanggal selesai periode harus lebih akhir dari tanggal mulai',
+      });
+    }
+    if (data.dpDeadline > data.endDate) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['dpDeadline'],
+        message: 'Batas DP tidak boleh melewati tanggal selesai periode',
+      });
+    }
+  });
+
+export const updatePeriodSchema = z
+  .object({
+    month: z
+      .string()
+      .trim()
+      .regex(MONTH_FORMAT_REGEX, 'Format bulan periode harus YYYY-MM (contoh: 2026-12)')
+      .optional(),
+    startDate: isoDateFieldSchema('Tanggal mulai periode').optional(),
+    endDate: isoDateFieldSchema('Tanggal selesai periode').optional(),
+    dpDeadline: isoDateFieldSchema('Batas pembayaran DP').optional(),
+  })
+  .refine((data) => Object.values(data).some((v) => v !== undefined), {
+    message: 'Minimal satu field harus diisi untuk pembaruan data periode',
+  });
+
+export type CreatePeriodInput = z.infer<typeof createPeriodSchema>;
+export type UpdatePeriodInput = z.infer<typeof updatePeriodSchema>;

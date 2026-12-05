@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
+  createPeriodSchema,
   createProgramSchema,
+  createTeacherSchema,
   programQuerySchema,
+  updatePeriodSchema,
   updateProgramSchema,
+  updateTeacherSchema,
 } from '../programs.schema.js';
 
 describe('Programs Schema Validation', () => {
@@ -52,5 +56,58 @@ describe('Programs Schema Validation', () => {
       expect(result.data.programType).toBe('shuo');
       expect(result.data.isActive).toBe('true');
     }
+  });
+
+  it('should validate Teacher create and update schemas', () => {
+    expect(
+      createTeacherSchema.safeParse({
+        name: 'Lin Laoshi',
+        specialization: 'HSK 4, Shuo 3',
+      }).success
+    ).toBe(true);
+
+    expect(createTeacherSchema.safeParse({ name: ' ', specialization: '' }).success).toBe(false);
+    expect(updateTeacherSchema.safeParse({}).success).toBe(false);
+    expect(updateTeacherSchema.safeParse({ specialization: 'HSK 5' }).success).toBe(true);
+  });
+
+  it('should validate Period create and update schemas including date ordering', () => {
+    const validPeriod = createPeriodSchema.safeParse({
+      month: '2027-01',
+      startDate: '2027-01-11',
+      endDate: '2027-02-05',
+      dpDeadline: '2027-01-09',
+    });
+    expect(validPeriod.success).toBe(true);
+
+    expect(
+      createPeriodSchema.safeParse({
+        month: '2027-13',
+        startDate: '2027-01-11',
+        endDate: '2027-02-05',
+        dpDeadline: '2027-01-09',
+      }).success
+    ).toBe(false);
+
+    expect(
+      createPeriodSchema.safeParse({
+        month: '2027-01',
+        startDate: '2027-02-10',
+        endDate: '2027-02-05',
+        dpDeadline: '2027-01-09',
+      }).success
+    ).toBe(false);
+
+    expect(
+      createPeriodSchema.safeParse({
+        month: '2027-01',
+        startDate: '2027-01-11',
+        endDate: '2027-02-05',
+        dpDeadline: '2027-02-10',
+      }).success
+    ).toBe(false);
+
+    expect(updatePeriodSchema.safeParse({}).success).toBe(false);
+    expect(updatePeriodSchema.safeParse({ dpDeadline: '2027-01-10' }).success).toBe(true);
   });
 });

@@ -14,9 +14,18 @@ vi.mock('../../../config/database.js', () => ({
     },
     teacher: {
       findMany: vi.fn(),
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
     },
     period: {
       findMany: vi.fn(),
+      findUnique: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
     },
     classSchedule: {
       findMany: vi.fn(),
@@ -250,5 +259,130 @@ describe('Programs & Public Catalog API Endpoints', () => {
 
     expect(tRes.status).toBe(200);
     expect(pRes.status).toBe(200);
+  });
+
+  it('Teachers & Periods CRUD endpoints should enforce admin RBAC and handle all outcomes', async () => {
+    const mockTeacher = { teacherId: 'T11', name: 'Lin Laoshi', specialization: 'HSK 4' };
+    const mockPeriod = {
+      periodId: 'PR202701',
+      month: '2027-01',
+      startDate: new Date('2027-01-11T00:00:00.000Z'),
+      endDate: new Date('2027-02-05T00:00:00.000Z'),
+      dpDeadline: new Date('2027-01-09T00:00:00.000Z'),
+    };
+
+    const pemilikCreateTeacher = await request(app)
+      .post('/api/v1/programs/teachers')
+      .set('Authorization', `Bearer ${pemilikToken}`)
+      .send({ name: 'Lin Laoshi', specialization: 'HSK 4' });
+    expect(pemilikCreateTeacher.status).toBe(403);
+
+    const pemilikCreatePeriod = await request(app)
+      .post('/api/v1/programs/periods')
+      .set('Authorization', `Bearer ${pemilikToken}`)
+      .send({
+        month: '2027-01',
+        startDate: '2027-01-11',
+        endDate: '2027-02-05',
+        dpDeadline: '2027-01-09',
+      });
+    expect(pemilikCreatePeriod.status).toBe(403);
+
+    vi.mocked(prisma.teacher.findUnique).mockResolvedValueOnce(mockTeacher);
+    const teacherDetail = await request(app)
+      .get('/api/v1/programs/teachers/T11')
+      .set('Authorization', `Bearer ${pemilikToken}`);
+    expect(teacherDetail.status).toBe(200);
+
+    vi.mocked(prisma.teacher.findMany).mockResolvedValueOnce([{ teacherId: 'T10' }] as never);
+    vi.mocked(prisma.teacher.create).mockResolvedValueOnce(mockTeacher);
+    const createdTeacher = await request(app)
+      .post('/api/v1/programs/teachers')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Lin Laoshi', specialization: 'HSK 4' });
+    expect(createdTeacher.status).toBe(201);
+    expect(createdTeacher.body.data.teacherId).toBe('T11');
+
+    vi.mocked(prisma.teacher.findUnique).mockResolvedValueOnce(mockTeacher);
+    vi.mocked(prisma.teacher.update).mockResolvedValueOnce({
+      ...mockTeacher,
+      specialization: 'HSK 5',
+    });
+    const updatedTeacher = await request(app)
+      .patch('/api/v1/programs/teachers/T11')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ specialization: 'HSK 5' });
+    expect(updatedTeacher.status).toBe(200);
+
+    vi.mocked(prisma.teacher.findUnique).mockResolvedValueOnce({
+      ...mockTeacher,
+      _count: { classes: 1, assessments: 0 },
+    } as never);
+    const conflictDeleteTeacher = await request(app)
+      .delete('/api/v1/programs/teachers/T11')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(conflictDeleteTeacher.status).toBe(409);
+
+    vi.mocked(prisma.teacher.findUnique).mockResolvedValueOnce({
+      ...mockTeacher,
+      _count: { classes: 0, assessments: 0 },
+    } as never);
+    vi.mocked(prisma.teacher.delete).mockResolvedValueOnce(mockTeacher);
+    const deletedTeacher = await request(app)
+      .delete('/api/v1/programs/teachers/T11')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(deletedTeacher.status).toBe(200);
+
+    vi.mocked(prisma.period.findUnique).mockResolvedValueOnce(null);
+    const periodMissing = await request(app)
+      .get('/api/v1/programs/periods/PR999999')
+      .set('Authorization', `Bearer ${pemilikToken}`);
+    expect(periodMissing.status).toBe(404);
+
+    vi.mocked(prisma.period.findFirst).mockResolvedValueOnce(null);
+    vi.mocked(prisma.period.create).mockResolvedValueOnce(mockPeriod);
+    const createdPeriod = await request(app)
+      .post('/api/v1/programs/periods')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        month: '2027-01',
+        startDate: '2027-01-11',
+        endDate: '2027-02-05',
+        dpDeadline: '2027-01-09',
+      });
+    expect(createdPeriod.status).toBe(201);
+
+    vi.mocked(prisma.period.findFirst).mockResolvedValueOnce(mockPeriod);
+    const duplicatePeriod = await request(app)
+      .post('/api/v1/programs/periods')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        month: '2027-01',
+        startDate: '2027-01-11',
+        endDate: '2027-02-05',
+        dpDeadline: '2027-01-09',
+      });
+    expect(duplicatePeriod.status).toBe(409);
+
+    vi.mocked(prisma.period.findUnique).mockResolvedValueOnce(mockPeriod);
+    vi.mocked(prisma.period.update).mockResolvedValueOnce({
+      ...mockPeriod,
+      dpDeadline: new Date('2027-01-10T00:00:00.000Z'),
+    });
+    const updatedPeriod = await request(app)
+      .patch('/api/v1/programs/periods/PR202701')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ dpDeadline: '2027-01-10' });
+    expect(updatedPeriod.status).toBe(200);
+
+    vi.mocked(prisma.period.findUnique).mockResolvedValueOnce({
+      ...mockPeriod,
+      _count: { classes: 0, registrations: 0 },
+    } as never);
+    vi.mocked(prisma.period.delete).mockResolvedValueOnce(mockPeriod);
+    const deletedPeriod = await request(app)
+      .delete('/api/v1/programs/periods/PR202701')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(deletedPeriod.status).toBe(200);
   });
 });
