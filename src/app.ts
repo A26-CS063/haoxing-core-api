@@ -7,6 +7,7 @@ import { prisma } from './config/database.js';
 import { env } from './config/env.js';
 import { swaggerSpec, swaggerUiOptions } from './config/swagger.js';
 import authRoutes from './modules/auth/auth.routes.js';
+import assessmentRoutes from './modules/assessments/assessments.routes.js';
 import studentRoutes from './modules/students/students.routes.js';
 import programRoutes from './modules/programs/programs.routes.js';
 import classRoutes from './modules/classes/classes.routes.js';
@@ -83,6 +84,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOpti
 // API Routes
 app.use('/api/v1/public', publicRoutes);
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/assessments', assessmentRoutes);
 app.use('/api/v1/students', studentRoutes);
 app.use('/api/v1/programs', programRoutes);
 app.use('/api/v1/classes', classRoutes);

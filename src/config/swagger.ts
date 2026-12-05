@@ -273,6 +273,124 @@ export const swaggerSpec = {
           },
         },
       },
+      PredictLevelInput: {
+        type: 'object',
+        required: [
+          'level_diminta',
+          'pelafalan',
+          'kelancaran',
+          'tata_bahasa',
+          'kosakata',
+          'nada',
+          'komunikasi',
+        ],
+        properties: {
+          level_diminta: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 5,
+            example: 3,
+            description:
+              'Level Shuo yang diminta (1-5, juga mendukung format "Shuo 3" atau alias requestedLevel)',
+          },
+          pelafalan: { type: 'number', minimum: 0, maximum: 100, example: 85 },
+          kelancaran: { type: 'number', minimum: 0, maximum: 100, example: 80 },
+          tata_bahasa: { type: 'number', minimum: 0, maximum: 100, example: 78 },
+          kosakata: { type: 'number', minimum: 0, maximum: 100, example: 82 },
+          nada: { type: 'number', minimum: 0, maximum: 100, example: 84 },
+          komunikasi: { type: 'number', minimum: 0, maximum: 100, example: 88 },
+        },
+      },
+      PredictHskInput: {
+        type: 'object',
+        required: ['pelafalan', 'kelancaran', 'tata_bahasa', 'kosakata', 'nada', 'komunikasi'],
+        properties: {
+          pelafalan: { type: 'number', minimum: 0, maximum: 100, example: 85 },
+          kelancaran: { type: 'number', minimum: 0, maximum: 100, example: 80 },
+          tata_bahasa: { type: 'number', minimum: 0, maximum: 100, example: 78 },
+          kosakata: { type: 'number', minimum: 0, maximum: 100, example: 82 },
+          nada: { type: 'number', minimum: 0, maximum: 100, example: 84 },
+          komunikasi: { type: 'number', minimum: 0, maximum: 100, example: 88 },
+        },
+      },
+      CreateAssessmentInput: {
+        type: 'object',
+        required: [
+          'pronunciationScore',
+          'fluencyScore',
+          'grammarScore',
+          'vocabScore',
+          'toneScore',
+          'communicationScore',
+        ],
+        properties: {
+          studentId: {
+            type: 'string',
+            example: 'HX-26001',
+            description: 'Isi studentId untuk siswa yang sudah ada ATAU isi objek newStudent',
+          },
+          newStudent: {
+            type: 'object',
+            description: 'Opsional: data onboarding siswa baru jika belum terdaftar',
+            required: ['fullName', 'phone'],
+            properties: {
+              fullName: { type: 'string', example: 'Budi Santoso' },
+              phone: { type: 'string', example: '0812-3456-9900' },
+              city: { type: 'string', nullable: true, example: 'Jakarta' },
+              age: { type: 'integer', nullable: true, example: 21 },
+              highestHskCert: { type: 'string', nullable: true, example: 'Belum ada' },
+              notes: { type: 'string', nullable: true },
+            },
+          },
+          registrationId: { type: 'string', example: 'REG-2026-0001' },
+          assessmentType: {
+            type: 'string',
+            enum: ['pretest_wawancara', 'nilai_akhir_kelas'],
+            default: 'pretest_wawancara',
+          },
+          track: { type: 'string', enum: ['shuo', 'hsk'], example: 'shuo' },
+          requestedLevel: { type: 'string', example: 'Shuo 3' },
+          evaluatorId: { type: 'string', example: 'L01' },
+          assessmentDate: { type: 'string', format: 'date', example: '2026-12-05' },
+          pronunciationScore: { type: 'number', minimum: 0, maximum: 100, example: 85 },
+          fluencyScore: { type: 'number', minimum: 0, maximum: 100, example: 80 },
+          grammarScore: { type: 'number', minimum: 0, maximum: 100, example: 78 },
+          vocabScore: { type: 'number', minimum: 0, maximum: 100, example: 82 },
+          toneScore: { type: 'number', minimum: 0, maximum: 100, example: 84 },
+          communicationScore: { type: 'number', minimum: 0, maximum: 100, example: 88 },
+          modelSuggestedLevel: { type: 'string', nullable: true, example: 'Shuo 3' },
+          confidenceScore: { type: 'number', nullable: true, example: 0.72 },
+          finalLaoshiLevel: { type: 'string', nullable: true, example: 'Shuo 3' },
+          laoshiNotes: {
+            type: 'string',
+            nullable: true,
+            example: 'Pelafalan bagus, lanjut Shuo 3',
+          },
+          isValidated: { type: 'boolean', example: true },
+          skipAi: { type: 'boolean', default: false },
+        },
+      },
+      UpdateAssessmentInput: {
+        type: 'object',
+        properties: {
+          track: { type: 'string', enum: ['shuo', 'hsk'] },
+          requestedLevel: { type: 'string', example: 'Shuo 3' },
+          evaluatorId: { type: 'string', nullable: true, example: 'L01' },
+          assessmentDate: { type: 'string', format: 'date' },
+          pronunciationScore: { type: 'number', minimum: 0, maximum: 100 },
+          fluencyScore: { type: 'number', minimum: 0, maximum: 100 },
+          grammarScore: { type: 'number', minimum: 0, maximum: 100 },
+          vocabScore: { type: 'number', minimum: 0, maximum: 100 },
+          toneScore: { type: 'number', minimum: 0, maximum: 100 },
+          communicationScore: { type: 'number', minimum: 0, maximum: 100 },
+          modelSuggestedLevel: { type: 'string', nullable: true },
+          confidenceScore: { type: 'number', nullable: true },
+          finalLaoshiLevel: { type: 'string', nullable: true, example: 'Shuo 4' },
+          laoshiNotes: { type: 'string', nullable: true },
+          isValidated: { type: 'boolean', example: true },
+          reEvaluateAi: { type: 'boolean', default: false },
+        },
+      },
     },
   },
   paths: {
@@ -1194,6 +1312,137 @@ export const swaggerSpec = {
         responses: {
           200: { description: 'Data riwayat FAQ berhasil dihapus' },
           404: { description: 'Data riwayat FAQ tidak ditemukan' },
+        },
+      },
+    },
+    '/api/v1/assessments/predict-level': {
+      post: {
+        summary: 'Prediksi Saran Level Shuo (1-5) via AI (Khusus Admin)',
+        tags: ['Assessments'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/PredictLevelInput' } },
+          },
+        },
+        responses: {
+          200: { description: 'Saran level Shuo dari AI atau fallback lokal berhasil dihasilkan' },
+          400: { description: 'Parameter prediksi level Shuo tidak valid' },
+          401: { description: 'Token JWT tidak valid atau tidak tersedia' },
+          403: { description: 'Hanya akun admin yang dapat mengakses evaluasi prediksi' },
+        },
+      },
+    },
+    '/api/v1/assessments/predict-hsk': {
+      post: {
+        summary: 'Prediksi Saran Level HSK (1-4B) via AI (Khusus Admin)',
+        tags: ['Assessments'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/PredictHskInput' } },
+          },
+        },
+        responses: {
+          200: { description: 'Saran level HSK dari AI atau fallback lokal berhasil dihasilkan' },
+          400: { description: 'Parameter prediksi level HSK tidak valid' },
+          401: { description: 'Token JWT tidak valid atau tidak tersedia' },
+          403: { description: 'Hanya akun admin yang dapat mengakses evaluasi prediksi' },
+        },
+      },
+    },
+    '/api/v1/assessments': {
+      get: {
+        summary: 'Daftar Penilaian & Pre-Test Siswa (Admin / Pemilik)',
+        tags: ['Assessments'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'search', schema: { type: 'string' } },
+          { in: 'query', name: 'studentId', schema: { type: 'string' } },
+          { in: 'query', name: 'registrationId', schema: { type: 'string' } },
+          {
+            in: 'query',
+            name: 'assessmentType',
+            schema: { type: 'string', enum: ['pretest_wawancara', 'nilai_akhir_kelas'] },
+          },
+          { in: 'query', name: 'evaluatorId', schema: { type: 'string' } },
+          { in: 'query', name: 'isValidated', schema: { type: 'boolean' } },
+          { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', default: 50 } },
+        ],
+        responses: {
+          200: {
+            description: 'Daftar penilaian siswa beserta ringkasan validasi berhasil diambil',
+          },
+          400: { description: 'Parameter filter penilaian tidak valid' },
+        },
+      },
+      post: {
+        summary: 'Simpan Penilaian Pre-Test & Sinkronisasi Level Siswa (Khusus Admin)',
+        tags: ['Assessments'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/CreateAssessmentInput' } },
+          },
+        },
+        responses: {
+          201: { description: 'Data penilaian siswa berhasil disimpan' },
+          400: {
+            description: 'Data input penilaian siswa tidak valid atau registrasi tidak cocok',
+          },
+          403: { description: 'Hanya akun admin yang dapat menyimpan penilaian' },
+          404: { description: 'Data siswa, registrasi, atau pengajar tidak ditemukan' },
+        },
+      },
+    },
+    '/api/v1/assessments/{id}': {
+      get: {
+        summary: 'Detail Penilaian Siswa (Admin / Pemilik)',
+        tags: ['Assessments'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string', example: 'A0823' } },
+        ],
+        responses: {
+          200: { description: 'Detail penilaian siswa berhasil diambil' },
+          404: { description: 'Data penilaian siswa tidak ditemukan' },
+        },
+      },
+      patch: {
+        summary: 'Perbarui Skor, Override Level Laoshi, atau Re-evaluasi AI (Khusus Admin)',
+        tags: ['Assessments'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string', example: 'A0823' } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/UpdateAssessmentInput' } },
+          },
+        },
+        responses: {
+          200: { description: 'Data penilaian siswa berhasil diperbarui' },
+          400: { description: 'Data pembaruan penilaian tidak valid' },
+          403: { description: 'Hanya akun admin yang dapat mengubah penilaian' },
+          404: { description: 'Data penilaian atau pengajar tidak ditemukan' },
+        },
+      },
+      delete: {
+        summary: 'Hapus Data Penilaian Siswa (Khusus Admin)',
+        tags: ['Assessments'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string', example: 'A0823' } },
+        ],
+        responses: {
+          200: { description: 'Data penilaian siswa berhasil dihapus' },
+          403: { description: 'Hanya akun admin yang dapat menghapus penilaian' },
+          404: { description: 'Data penilaian siswa tidak ditemukan' },
         },
       },
     },

@@ -347,13 +347,28 @@ Digunakan untuk halaman Landing Page Public (tanpa login).
 
 ---
 
+### K. Assessments (`/api/v1/assessments`)
+
+Seluruh endpoint `assessments` bersifat internal (wajib Bearer JWT, tidak memiliki rute publik). Operasi baca terbuka untuk `admin` dan `pemilik`, sedangkan prediksi AI dan mutasi data khusus `admin`.
+
+- `POST /api/v1/assessments/predict-level` (Khusus `admin`) — Proxy prediksi saran level Shuo (`1..5`) ke FastAPI `/api/v1/predict-level`. Mendukung field `level_diminta` (angka `1..5` atau `"Shuo 3"`) + 6 skor rubrik (`pelafalan`, `kelancaran`, `tata_bahasa`, `kosakata`, `nada`, `komunikasi`) maupun versi camelCase (`requestedLevel`, `pronunciationScore`, dst.). Jika layanan AI tidak tersedia/timeout, backend otomatis menjalankan 1x retry lalu mengembalikan estimasi fallback lokal (`aiStatus: "fallback"`) dengan status `200 OK`.
+- `POST /api/v1/assessments/predict-hsk` (Khusus `admin`) — Proxy prediksi saran level HSK (`HSK 1`, `HSK 2`, `HSK 3`, `HSK 4A`, `HSK 4B`) ke FastAPI `/api/v1/predict-hsk` menggunakan 6 skor rubrik tanpa `level_diminta`.
+- `GET /api/v1/assessments` (`admin`, `pemilik`) — Daftar penilaian siswa. Query opsional: `search`, `studentId`, `registrationId`, `assessmentType` (`pretest_wawancara | nilai_akhir_kelas`), `evaluatorId`, `isValidated` (`true | false`), `page`, `limit`.
+- `GET /api/v1/assessments/{id}` (`admin`, `pemilik`) — Detail 1 penilaian (mis. `A0823`).
+- `POST /api/v1/assessments` (Khusus `admin`) — Simpan hasil penilaian pre-test beserta 6 skor rubrik. Wajib menyertakan salah satu antara `studentId` (siswa yang sudah ada) atau objek `newStudent` (`fullName`, `phone`, opsional `city`, `age`, `highestHskCert`, `notes`) untuk onboarding otomatis. Jika `finalLaoshiLevel` diisi dan tervalidasi, `hasPretest`, `recommendedHsk`, serta `Registration.pretestStatus` ikut disinkronkan secara transaksional.
+- `PATCH /api/v1/assessments/{id}` (Khusus `admin`) — Perbarui skor, ubah/override `finalLaoshiLevel` secara manual, ubah status validasi, atau kirim `reEvaluateAi: true` untuk meminta saran ulang dari FastAPI.
+- `DELETE /api/v1/assessments/{id}` (Khusus `admin`) — Hapus 1 record penilaian siswa.
+
+---
+
 ## 3. Urutan Skenario Uji Cepat di Swagger UI
 
 1. **Public Check:** Coba `GET /api/v1/public/programs`, `GET /api/v1/public/classes`, dan `POST /api/v1/public/faq` tanpa login (`200 OK`).
 2. **Auth Flow:** Jalankan `POST /api/v1/auth/login` dengan akun `admin@haoxing.id` -> salin `accessToken` -> klik **Authorize** dan tempel tokennya -> cek `GET /api/v1/auth/me` (`200 OK`).
-3. **Students CRUD:** Tambah siswa baru lewat `POST /api/v1/students` (cukup isi `fullName` & `phone`) -> cek ID otomatis `HX-26xxx` -> uji input kosong `{ "fullName": "  ", "phone": "" }` (`400 Bad Request`).
-4. **Pre-flight & Enroll:** Ambil `classId` dari `GET /api/v1/classes` -> uji `GET /api/v1/enrollments/check-conflict?studentId=<ID>&classId=<CLASS_ID>` -> lanjut `POST /api/v1/enrollments` (`201 Created`).
-5. **Finance & Reports:** Uji `GET /api/v1/finance/reports/summary?year=2026`, tambah pembayaran via `POST /api/v1/finance/payments` -> cek otomatis masuk ke `GET /api/v1/finance/ledger`, lalu uji `GET /api/v1/finance/reports/export?month=2026-11`.
-6. **Test Bentrok & RBAC:**
+3. **Pre-Test AI & Assessments:** Uji `POST /api/v1/assessments/predict-level` dan `POST /api/v1/assessments/predict-hsk` (`200 OK`) -> simpan hasil ke `POST /api/v1/assessments` (`201 Created`).
+4. **Students CRUD:** Tambah siswa baru lewat `POST /api/v1/students` (cukup isi `fullName` & `phone`) -> cek ID otomatis `HX-26xxx` -> uji input kosong `{ "fullName": "  ", "phone": "" }` (`400 Bad Request`).
+5. **Pre-flight & Enroll:** Ambil `classId` dari `GET /api/v1/classes` -> uji `GET /api/v1/enrollments/check-conflict?studentId=<ID>&classId=<CLASS_ID>` -> lanjut `POST /api/v1/enrollments` (`201 Created`).
+6. **Finance & Reports:** Uji `GET /api/v1/finance/reports/summary?year=2026`, tambah pembayaran via `POST /api/v1/finance/payments` -> cek otomatis masuk ke `GET /api/v1/finance/ledger`, lalu uji `GET /api/v1/finance/reports/export?month=2026-11`.
+7. **Test Bentrok & RBAC:**
    - Daftarkan siswa yang sama ke kelas lain di periode & jam bentrok -> harus ditolak `409 Conflict`.
-   - Login ulang memakai `pemilik@haoxing.id`, ganti token di **Authorize**, lalu coba `POST /api/v1/students` atau `POST /api/v1/finance/payments` -> harus ditolak `403 Forbidden`.
+   - Login ulang memakai `pemilik@haoxing.id`, ganti token di **Authorize**, lalu coba `POST /api/v1/students`, `POST /api/v1/assessments/predict-level`, atau `POST /api/v1/finance/payments` -> harus ditolak `403 Forbidden`.

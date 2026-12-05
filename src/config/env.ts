@@ -15,6 +15,8 @@ const envSchema = z.object({
   APP_URL: z.string().optional(),
   AI_SERVICE_URL: z.string().optional(),
   AI_FAQ_PATH: z.string().default('/api/v1/faq'),
+  AI_PREDICT_LEVEL_PATH: z.string().default('/api/v1/predict-level'),
+  AI_PREDICT_HSK_PATH: z.string().default('/api/v1/predict-hsk'),
   AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().min(500).max(120000).default(35000),
 });
 

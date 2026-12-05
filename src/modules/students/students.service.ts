@@ -14,12 +14,14 @@ const STUDENT_ID_BASE_NUMBER = 26100;
 const STUDENT_CODE_PREFIX = 'HX-2026-';
 
 export class StudentService {
-  static async generateNextStudentIdentifiers(): Promise<{
+  static async generateNextStudentIdentifiers(
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ): Promise<{
     studentId: string;
     studentCode: string;
   }> {
     const [existingIds, existingCodes] = await Promise.all([
-      prisma.student.findMany({
+      db.student.findMany({
         where: {
           studentId: {
             startsWith: STUDENT_ID_PREFIX,
@@ -29,7 +31,7 @@ export class StudentService {
           studentId: true,
         },
       }),
-      prisma.student.findMany({
+      db.student.findMany({
         where: {
           studentCode: {
             startsWith: STUDENT_CODE_PREFIX,
