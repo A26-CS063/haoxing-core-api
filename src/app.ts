@@ -11,6 +11,7 @@ import assessmentRoutes from './modules/assessments/assessments.routes.js';
 import studentRoutes from './modules/students/students.routes.js';
 import programRoutes from './modules/programs/programs.routes.js';
 import classRoutes from './modules/classes/classes.routes.js';
+import cmsRoutes from './modules/cms/cms.routes.js';
 import enrollmentRoutes from './modules/enrollments/enrollments.routes.js';
 import faqRoutes from './modules/faq/faq.routes.js';
 import financeRoutes from './modules/finance/finance.routes.js';
@@ -44,7 +45,7 @@ app.use(
   )
 );
 app.use(morgan('dev'));
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 app.use('/api/v1', generalLimiter);
 
 // Root / Welcome Endpoint
@@ -88,6 +89,7 @@ app.use('/api/v1/assessments', assessmentRoutes);
 app.use('/api/v1/students', studentRoutes);
 app.use('/api/v1/programs', programRoutes);
 app.use('/api/v1/classes', classRoutes);
+app.use('/api/v1/cms', cmsRoutes);
 app.use('/api/v1/enrollments', enrollmentRoutes);
 app.use('/api/v1/finance', financeRoutes);
 app.use('/api/v1/reviews', reviewsRoutes);

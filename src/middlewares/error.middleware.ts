@@ -16,6 +16,19 @@ export const errorHandler = (
     return;
   }
 
+  // Handle PayloadTooLargeError (body > limit, e.g. 100 KB on CMS PUT)
+  if (
+    typeof err === 'object' &&
+    err !== null &&
+    (('type' in err && err.type === 'entity.too.large') || ('status' in err && err.status === 413))
+  ) {
+    res.status(413).json({
+      success: false,
+      message: 'Ukuran body melebihi batas maksimum 100 KB',
+    });
+    return;
+  }
+
   // Handle Zod validation error
   if (err instanceof ZodError) {
     res.status(400).json({

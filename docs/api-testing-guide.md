@@ -361,14 +361,22 @@ Seluruh endpoint `assessments` bersifat internal (wajib Bearer JWT, tidak memili
 
 ---
 
+### L. CMS Landing Page (`/api/v1/cms/content`)
+
+- `GET /api/v1/cms/content` (**Publik**) — Mengembalikan dokumen JSON isi landing page (`{ success, message, data }`, atau `data: null` jika belum pernah disimpan) beserta header `Cache-Control: public, max-age=60`.
+- `PUT /api/v1/cms/content` (Khusus `admin`; `pemilik` ditolak `403`) — Mengganti seluruh dokumen `SiteContent` (`hero`, `programs`, `tutors`, `contact`) pada baris `id = "main"` di tabel `site_contents_db`. Menolak tag HTML, URL gambar selain kosong/`https://`/`/`, field tidak dikenal, serta body > 100 KB (`413 Payload Too Large`).
+
+---
+
 ## 3. Urutan Skenario Uji Cepat di Swagger UI
 
-1. **Public Check:** Coba `GET /api/v1/public/programs`, `GET /api/v1/public/classes`, dan `POST /api/v1/public/faq` tanpa login (`200 OK`).
+1. **Public Check:** Coba `GET /api/v1/public/programs`, `GET /api/v1/public/classes`, `GET /api/v1/cms/content`, dan `POST /api/v1/public/faq` tanpa login (`200 OK`).
 2. **Auth Flow:** Jalankan `POST /api/v1/auth/login` dengan akun `admin@haoxing.id` -> salin `accessToken` -> klik **Authorize** dan tempel tokennya -> cek `GET /api/v1/auth/me` (`200 OK`).
-3. **Pre-Test AI & Assessments:** Uji `POST /api/v1/assessments/predict-level` dan `POST /api/v1/assessments/predict-hsk` (`200 OK`) -> simpan hasil ke `POST /api/v1/assessments` (`201 Created`).
-4. **Students CRUD:** Tambah siswa baru lewat `POST /api/v1/students` (cukup isi `fullName` & `phone`) -> cek ID otomatis `HX-26xxx` -> uji input kosong `{ "fullName": "  ", "phone": "" }` (`400 Bad Request`).
-5. **Pre-flight & Enroll:** Ambil `classId` dari `GET /api/v1/classes` -> uji `GET /api/v1/enrollments/check-conflict?studentId=<ID>&classId=<CLASS_ID>` -> lanjut `POST /api/v1/enrollments` (`201 Created`).
-6. **Finance & Reports:** Uji `GET /api/v1/finance/reports/summary?year=2026`, tambah pembayaran via `POST /api/v1/finance/payments` -> cek otomatis masuk ke `GET /api/v1/finance/ledger`, lalu uji `GET /api/v1/finance/reports/export?month=2026-11`.
-7. **Test Bentrok & RBAC:**
+3. **CMS Update:** Uji `PUT /api/v1/cms/content` sebagai `admin` (`200 OK`), lalu cek `GET /api/v1/cms/content` untuk memastikan konten baru tersimpan.
+4. **Pre-Test AI & Assessments:** Uji `POST /api/v1/assessments/predict-level` dan `POST /api/v1/assessments/predict-hsk` (`200 OK`) -> simpan hasil ke `POST /api/v1/assessments` (`201 Created`).
+5. **Students CRUD:** Tambah siswa baru lewat `POST /api/v1/students` (cukup isi `fullName` & `phone`) -> cek ID otomatis `HX-26xxx` -> uji input kosong `{ "fullName": "  ", "phone": "" }` (`400 Bad Request`).
+6. **Pre-flight & Enroll:** Ambil `classId` dari `GET /api/v1/classes` -> uji `GET /api/v1/enrollments/check-conflict?studentId=<ID>&classId=<CLASS_ID>` -> lanjut `POST /api/v1/enrollments` (`201 Created`).
+7. **Finance & Reports:** Uji `GET /api/v1/finance/reports/summary?year=2026`, tambah pembayaran via `POST /api/v1/finance/payments` -> cek otomatis masuk ke `GET /api/v1/finance/ledger`, lalu uji `GET /api/v1/finance/reports/export?month=2026-11`.
+8. **Test Bentrok & RBAC:**
    - Daftarkan siswa yang sama ke kelas lain di periode & jam bentrok -> harus ditolak `409 Conflict`.
-   - Login ulang memakai `pemilik@haoxing.id`, ganti token di **Authorize**, lalu coba `POST /api/v1/students`, `POST /api/v1/assessments/predict-level`, atau `POST /api/v1/finance/payments` -> harus ditolak `403 Forbidden`.
+   - Login ulang memakai `pemilik@haoxing.id`, ganti token di **Authorize**, lalu coba `POST /api/v1/students`, `PUT /api/v1/cms/content`, `POST /api/v1/assessments/predict-level`, atau `POST /api/v1/finance/payments` -> harus ditolak `403 Forbidden`.

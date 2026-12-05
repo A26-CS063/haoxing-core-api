@@ -391,6 +391,94 @@ export const swaggerSpec = {
           reEvaluateAi: { type: 'boolean', default: false },
         },
       },
+      SiteContentInput: {
+        type: 'object',
+        required: ['hero', 'programs', 'tutors', 'contact'],
+        properties: {
+          hero: {
+            type: 'object',
+            required: ['title'],
+            properties: {
+              eyebrow: { type: 'string', maxLength: 80, example: 'by Haoxing Mandarin Center' },
+              title: { type: 'string', maxLength: 80, example: 'Kursus Bahasa Mandarin' },
+              subtitle: {
+                type: 'string',
+                maxLength: 400,
+                example: 'Percakapan Real Life China untuk pemula hingga mahir',
+              },
+              ctaLabel: { type: 'string', maxLength: 40, example: 'Daftar via WhatsApp' },
+              highlights: {
+                type: 'array',
+                maxItems: 5,
+                items: { type: 'string', maxLength: 40 },
+                example: ['Online atau Offline', 'Cocok untuk Pemula'],
+              },
+              imageUrl: { type: 'string', example: '/assets/banners/hero-haoxing.png' },
+            },
+          },
+          programs: {
+            type: 'array',
+            maxItems: 12,
+            items: {
+              type: 'object',
+              required: ['name'],
+              properties: {
+                id: { type: 'string', example: 'level-1-percakapan' },
+                name: {
+                  type: 'string',
+                  maxLength: 80,
+                  example: 'Level 1 Percakapan Real Life China',
+                },
+                description: { type: 'string', maxLength: 300 },
+                tag: { type: 'string', maxLength: 30, example: 'Kelas Hemat' },
+                priceLabel: { type: 'string', maxLength: 40, example: 'Rp150.000' },
+                priceNote: {
+                  type: 'string',
+                  maxLength: 80,
+                  example: 'per 2 minggu, kuota terbatas',
+                },
+                features: {
+                  type: 'array',
+                  maxItems: 10,
+                  items: { type: 'string', maxLength: 120 },
+                  example: ['Bukan Mandarin buku'],
+                },
+              },
+            },
+          },
+          tutors: {
+            type: 'array',
+            maxItems: 24,
+            items: {
+              type: 'object',
+              required: ['name', 'mode'],
+              properties: {
+                id: { type: 'string', example: 'zum' },
+                name: { type: 'string', maxLength: 80, example: 'Zum Laoshi' },
+                mode: { type: 'string', enum: ['online', 'offline'], example: 'offline' },
+                credentials: {
+                  type: 'array',
+                  maxItems: 6,
+                  items: { type: 'string', maxLength: 120 },
+                },
+              },
+            },
+          },
+          contact: {
+            type: 'object',
+            required: ['whatsapp'],
+            properties: {
+              address: {
+                type: 'string',
+                maxLength: 300,
+                example: 'Jl. Anyelir No.8, Tulungrejo, Pare, Kampung Inggris',
+              },
+              whatsapp: { type: 'string', example: '0857-8822-4741' },
+              instagram: { type: 'string', example: '@haoxingmandarin.center' },
+            },
+          },
+        },
+      },
     },
   },
   paths: {
@@ -1443,6 +1531,36 @@ export const swaggerSpec = {
           200: { description: 'Data penilaian siswa berhasil dihapus' },
           403: { description: 'Hanya akun admin yang dapat menghapus penilaian' },
           404: { description: 'Data penilaian siswa tidak ditemukan' },
+        },
+      },
+    },
+    '/api/v1/cms/content': {
+      get: {
+        summary: 'Ambil Konten Landing Page CMS (Publik)',
+        tags: ['CMS'],
+        responses: {
+          200: {
+            description:
+              'Isi website berhasil diambil (data bernilai null jika belum pernah disimpan)',
+          },
+        },
+      },
+      put: {
+        summary: 'Perbarui Seluruh Konten Landing Page CMS (Khusus Admin)',
+        tags: ['CMS'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/SiteContentInput' } },
+          },
+        },
+        responses: {
+          200: { description: 'Isi website berhasil disimpan' },
+          400: { description: 'Validasi isi website gagal' },
+          401: { description: 'Token JWT tidak ada atau kedaluwarsa' },
+          403: { description: 'Peran bukan admin (pemilik ditolak)' },
+          413: { description: 'Ukuran body melebihi batas maksimum 100 KB' },
         },
       },
     },

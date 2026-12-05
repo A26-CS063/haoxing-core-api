@@ -48,6 +48,22 @@ describe('Error Handler Middleware', () => {
     );
   });
 
+  it('should return 413 on entity.too.large payload error', () => {
+    const err = Object.assign(new Error('request entity too large'), {
+      type: 'entity.too.large',
+      status: 413,
+    });
+    const res = mockResponse();
+
+    errorHandler(err, mockRequest, res, mockNext);
+
+    expect(res.status).toHaveBeenCalledWith(413);
+    expect(res.json).toHaveBeenCalledWith({
+      success: false,
+      message: 'Ukuran body melebihi batas maksimum 100 KB',
+    });
+  });
+
   it('should return 500 on generic Error', () => {
     const err = new Error('Something broke');
     const res = mockResponse();

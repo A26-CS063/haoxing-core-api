@@ -420,3 +420,13 @@ model FaqHistory {
 
   @@map("faq_histories_db")
 }
+
+// 18. Site_Contents_DB (Single-document JSON CMS for Landing Page)
+model SiteContent {
+  id        String   @id @default("main")
+  data      Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by")
+
+  @@map("site_contents_db")
+}

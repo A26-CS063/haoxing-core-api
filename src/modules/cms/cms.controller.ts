@@ -1,0 +1,59 @@
+import { Request, Response } from 'express';
+import { AuthenticatedRequest } from '../../types/auth.types.js';
+import { MAX_CMS_BODY_BYTES, siteContentSchema } from './cms.schema.js';
+import { CmsService } from './cms.service.js';
+
+export class CmsController {
+  static async getContent(_req: Request, res: Response): Promise<void> {
+    const content = await CmsService.getContent();
+
+    res.set('Cache-Control', 'public, max-age=60');
+    res.status(200).json({
+      success: true,
+      message: 'Isi website berhasil diambil',
+      data: content,
+    });
+  }
+
+  static async putContent(req: AuthenticatedRequest, res: Response): Promise<void> {
+    const bodyBytes = Buffer.byteLength(JSON.stringify(req.body ?? {}), 'utf8');
+    if (bodyBytes > MAX_CMS_BODY_BYTES) {
+      res.status(413).json({
+        success: false,
+        message: 'Ukuran body melebihi batas maksimum 100 KB',
+      });
+      return;
+    }
+
+    const bodyParse = siteContentSchema.safeParse(req.body);
+    if (!bodyParse.success) {
+      const errorList = bodyParse.error.issues.map((issue) => {
+        const fieldPath = issue.path.length > 0 ? issue.path.join('.') : 'body';
+        return `${fieldPath}: ${issue.message}`;
+      });
+
+      res.status(400).json({
+        success: false,
+        message: `Validasi isi website gagal: ${errorList[0] ?? 'Format tidak sesuai'}`,
+        errors: errorList,
+      });
+      return;
+    }
+
+    const adminUserId = req.user?.userId;
+    if (!adminUserId) {
+      res.status(401).json({
+        success: false,
+        message: 'Sesi pengguna tidak valid',
+      });
+      return;
+    }
+
+    const savedContent = await CmsService.upsertContent(bodyParse.data, adminUserId);
+    res.status(200).json({
+      success: true,
+      message: 'Isi website berhasil disimpan',
+      data: savedContent,
+    });
+  }
+}
