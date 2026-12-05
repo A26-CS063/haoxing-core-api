@@ -84,31 +84,74 @@ describe('FaqService & FaqAiClient', () => {
     );
   });
 
+  it('should retry once on transient failure and succeed when second attempt responds', async () => {
+    const abortErr = new Error('The operation was aborted');
+    abortErr.name = 'AbortError';
+
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(abortErr)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          jawaban: 'Berhasil setelah coba ulang.',
+          sumber: ['## Jadwal kelas'],
+          mode: 'generative',
+        }),
+      });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    vi.mocked(prisma.faqHistory.create).mockResolvedValue({
+      faqId: sampleUuid,
+      question: 'cold start check',
+      answer: 'Berhasil setelah coba ulang.',
+      sources: ['## Jadwal kelas'],
+      mode: 'generative',
+      status: 'success',
+      errorMessage: null,
+      responseTimeMs: 900,
+      clientIp: null,
+      requestedById: null,
+      createdAt: new Date('2026-12-04T13:52:03.000Z'),
+    } as never);
+
+    const result = await FaqService.askFaq({ pertanyaan: 'cold start check' });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.jawaban).toBe('Berhasil setelah coba ulang.');
+    expect(result.status).toBe('success');
+  });
+
   it('should persist failed history log and return clear error codes on HTTP 422, 500, timeout, and network failures', async () => {
     vi.mocked(prisma.faqHistory.create).mockResolvedValue({
       faqId: sampleUuid,
     } as never);
 
-    // 1. Upstream HTTP 422
-    globalThis.fetch = vi.fn().mockResolvedValue({
+    // 1. Upstream HTTP 422 (must NOT retry)
+    const fetch422 = vi.fn().mockResolvedValue({
       ok: false,
       status: 422,
       text: async () => '{"detail":[{"msg":"field required"}]}',
-    }) as unknown as typeof fetch;
+    });
+    globalThis.fetch = fetch422 as unknown as typeof fetch;
     await expect(FaqService.askFaq({ pertanyaan: 'cek error 422' })).rejects.toMatchObject({
       statusCode: 502,
       faqId: sampleUuid,
     });
+    expect(fetch422).toHaveBeenCalledTimes(1);
 
-    // 2. Upstream HTTP 500
-    globalThis.fetch = vi.fn().mockResolvedValue({
+    // 2. Upstream HTTP 500 (retries once -> 2 calls)
+    const fetch500 = vi.fn().mockResolvedValue({
       ok: false,
       status: 500,
       text: async () => 'Internal Server Error',
-    }) as unknown as typeof fetch;
+    });
+    globalThis.fetch = fetch500 as unknown as typeof fetch;
     await expect(FaqService.askFaq({ pertanyaan: 'cek error 500' })).rejects.toMatchObject({
       statusCode: 502,
     });
+    expect(fetch500).toHaveBeenCalledTimes(2);
 
     // 3. Invalid JSON body
     globalThis.fetch = vi.fn().mockResolvedValue({
@@ -132,13 +175,15 @@ describe('FaqService & FaqAiClient', () => {
       statusCode: 502,
     });
 
-    // 5. Timeout (AbortError) -> 504
+    // 5. Timeout (AbortError) retries once -> 2 calls -> 504
     const abortErr = new Error('The operation was aborted');
     abortErr.name = 'AbortError';
-    globalThis.fetch = vi.fn().mockRejectedValue(abortErr) as unknown as typeof fetch;
+    const fetchTimeout = vi.fn().mockRejectedValue(abortErr);
+    globalThis.fetch = fetchTimeout as unknown as typeof fetch;
     await expect(FaqService.askFaq({ pertanyaan: 'cek timeout' })).rejects.toMatchObject({
       statusCode: 504,
     });
+    expect(fetchTimeout).toHaveBeenCalledTimes(2);
 
     // 6. Network down -> 503
     globalThis.fetch = vi
@@ -148,11 +193,14 @@ describe('FaqService & FaqAiClient', () => {
       FaqAskFailedError
     );
 
-    // 7. Missing AI_SERVICE_URL -> 503
+    // 7. Missing AI_SERVICE_URL -> 503 (must NOT call fetch)
+    const fetchUnconfigured = vi.fn();
+    globalThis.fetch = fetchUnconfigured as unknown as typeof fetch;
     env.AI_SERVICE_URL = '';
     await expect(FaqService.askFaq({ pertanyaan: 'cek unconfigured' })).rejects.toMatchObject({
       statusCode: 503,
     });
+    expect(fetchUnconfigured).not.toHaveBeenCalled();
   });
 
   it('should list, get by id, and delete FAQ histories cleanly', async () => {

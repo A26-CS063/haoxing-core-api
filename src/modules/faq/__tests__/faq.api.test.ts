@@ -41,13 +41,16 @@ const sampleUuid = '550e8400-e29b-41d4-a716-446655440000';
 
 describe('FAQ Gen AI Proxy & History API Endpoints', () => {
   const originalFetch = globalThis.fetch;
+  const originalAiUrl = env.AI_SERVICE_URL;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    env.AI_SERVICE_URL = 'https://ai.example.test';
   });
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
+    env.AI_SERVICE_URL = originalAiUrl;
   });
 
   it('POST /api/v1/public/faq should proxy Gen AI without auth, persist result, and handle failures clearly', async () => {

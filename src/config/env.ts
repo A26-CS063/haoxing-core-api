@@ -13,9 +13,9 @@ const envSchema = z.object({
   REDIS_URL: z.string().optional(),
   CORS_ORIGIN: z.string().optional(),
   APP_URL: z.string().optional(),
-  AI_SERVICE_URL: z.string().default('https://haoxing-ai-service.fastapicloud.dev'),
+  AI_SERVICE_URL: z.string().optional(),
   AI_FAQ_PATH: z.string().default('/api/v1/faq'),
-  AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(8500),
+  AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().min(500).max(120000).default(35000),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
