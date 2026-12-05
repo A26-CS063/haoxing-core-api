@@ -1,5 +1,6 @@
 import { Prisma } from '../../../generated/prisma/client.js';
 import { prisma } from '../../config/database.js';
+import { CacheService } from '../../config/redis.js';
 import {
   CreatePaymentResult,
   FinanceCategoryBreakdown,
@@ -42,6 +43,9 @@ export class FinanceServiceError extends Error {
     this.name = 'FinanceServiceError';
   }
 }
+
+const FINANCE_REPORT_CACHE_NS = 'finance_reports';
+const FINANCE_REPORT_CACHE_TTL_SECONDS = 120;
 
 interface DecimalLike {
   toString(): string;
@@ -321,7 +325,7 @@ export class FinanceService {
     input: CreatePaymentInput,
     adminUserId: string
   ): Promise<CreatePaymentResult> {
-    return prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       const registration = await tx.registration.findUnique({
         where: { registrationId: input.registrationId },
         include: {
@@ -406,10 +410,13 @@ export class FinanceService {
         ledgerEntry: mapLedger(createdLedger),
       };
     });
+
+    await CacheService.bumpVersion(FINANCE_REPORT_CACHE_NS);
+    return result;
   }
 
   static async deletePayment(paymentId: string): Promise<PaymentResponse | null> {
-    return prisma.$transaction(async (tx) => {
+    const deleted = await prisma.$transaction(async (tx) => {
       const existing = await tx.payment.findUnique({
         where: { paymentId },
         include: {
@@ -432,6 +439,12 @@ export class FinanceService {
 
       return mapPayment(existing);
     });
+
+    if (deleted) {
+      await CacheService.bumpVersion(FINANCE_REPORT_CACHE_NS);
+    }
+
+    return deleted;
   }
 
   // ==========================================
@@ -539,6 +552,7 @@ export class FinanceService {
       },
     });
 
+    await CacheService.bumpVersion(FINANCE_REPORT_CACHE_NS);
     return mapLedger(created);
   }
 
@@ -569,6 +583,7 @@ export class FinanceService {
       },
     });
 
+    await CacheService.bumpVersion(FINANCE_REPORT_CACHE_NS);
     return mapLedger(updated);
   }
 
@@ -586,6 +601,7 @@ export class FinanceService {
     }
 
     const deleted = await prisma.ledger.delete({ where: { txId } });
+    await CacheService.bumpVersion(FINANCE_REPORT_CACHE_NS);
     return mapLedger(deleted);
   }
 
@@ -670,7 +686,7 @@ export class FinanceService {
   }
 
   static async createRefund(input: CreateRefundInput): Promise<RefundResponse> {
-    return prisma.$transaction(async (tx) => {
+    const createdRefund = await prisma.$transaction(async (tx) => {
       const registration = await tx.registration.findUnique({
         where: { registrationId: input.registrationId },
         include: {
@@ -725,6 +741,9 @@ export class FinanceService {
 
       return mapRefund(created);
     });
+
+    await CacheService.bumpVersion(FINANCE_REPORT_CACHE_NS);
+    return createdRefund;
   }
 
   static async updateRefund(
@@ -750,6 +769,7 @@ export class FinanceService {
       },
     });
 
+    await CacheService.bumpVersion(FINANCE_REPORT_CACHE_NS);
     return mapRefund(updated);
   }
 
@@ -759,8 +779,18 @@ export class FinanceService {
 
   private static async computeSummaryData(query: FinanceReportQueryInput): Promise<{
     summary: FinanceMonthlySummaryResponse;
-    ledgerRows: LedgerRow[];
+    transactions: LedgerResponse[];
   }> {
+    const version = await CacheService.getVersion(FINANCE_REPORT_CACHE_NS);
+    const cacheKey = `finance:summary:v${version}:m=${query.month ?? ''}:y=${query.year ?? ''}:sd=${query.startDate ?? ''}:ed=${query.endDate ?? ''}`;
+    const cached = await CacheService.get<{
+      summary: FinanceMonthlySummaryResponse;
+      transactions: LedgerResponse[];
+    }>(cacheKey);
+    if (cached !== null) {
+      return cached;
+    }
+
     const ledgerWhere = FinanceService.buildLedgerWhere(query);
     const dateFilter = buildDateRangeFilter(query);
 
@@ -910,7 +940,13 @@ export class FinanceService {
       },
     };
 
-    return { summary, ledgerRows };
+    const result = {
+      summary,
+      transactions: ledgerRows.map((row) => mapLedger(row)),
+    };
+
+    await CacheService.set(cacheKey, result, FINANCE_REPORT_CACHE_TTL_SECONDS);
+    return result;
   }
 
   static async getMonthlySummary(
@@ -1004,7 +1040,7 @@ export class FinanceService {
     query: FinanceReportQueryInput,
     user: { userId: string; email: string; role: string }
   ): Promise<FinancePrintReportPayload> {
-    const { summary, ledgerRows } = await FinanceService.computeSummaryData(query);
+    const { summary, transactions } = await FinanceService.computeSummaryData(query);
 
     return {
       title: 'Laporan Keuangan Haoxing Mandarin Center',
@@ -1023,7 +1059,7 @@ export class FinanceService {
       categoryBreakdown: summary.breakdownByCategory,
       paymentsBreakdown: summary.payments,
       refundStats: summary.refundStats,
-      transactions: ledgerRows.map((row) => mapLedger(row)),
+      transactions,
       signatureBlock: {
         preparedByLabel: 'Admin Keuangan',
         approvedByLabel: 'Pemilik Lembaga',

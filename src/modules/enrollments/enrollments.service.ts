@@ -1,5 +1,6 @@
 import { Prisma } from '../../../generated/prisma/client.js';
 import { prisma } from '../../config/database.js';
+import { CacheService } from '../../config/redis.js';
 import {
   EnrollmentCheckResult,
   EnrollmentResult,
@@ -7,6 +8,8 @@ import {
 } from '../../types/academic.types.js';
 import { generateSequentialCode, hasTimeOverlap } from '../../utils/schedule.util.js';
 import { CreateEnrollmentInput, EnrollmentQueryInput } from './enrollments.schema.js';
+
+const CLASSES_CACHE_NS = 'classes';
 
 export class EnrollmentService {
   static async checkEligibilityAndConflicts(
@@ -317,6 +320,8 @@ export class EnrollmentService {
       });
     });
 
+    await CacheService.bumpVersion(CLASSES_CACHE_NS);
+
     return {
       enrolled: true,
       data: {
@@ -412,6 +417,8 @@ export class EnrollmentService {
     await prisma.enrollment.delete({
       where: { enrollmentId },
     });
+
+    await CacheService.bumpVersion(CLASSES_CACHE_NS);
 
     return true;
   }

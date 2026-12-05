@@ -15,7 +15,7 @@ const STUDENT_CODE_PREFIX = 'HX-2026-';
 
 export class StudentService {
   static async generateNextStudentIdentifiers(
-    db: Prisma.TransactionClient | typeof prisma = prisma
+    db: Pick<typeof prisma, 'student'> = prisma
   ): Promise<{
     studentId: string;
     studentCode: string;

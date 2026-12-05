@@ -1,10 +1,14 @@
 import { Prisma } from '../../../generated/prisma/client.js';
 import { prisma } from '../../config/database.js';
+import { CacheService } from '../../config/redis.js';
 import {
   ClassScheduleDetail,
   ClassScheduleSummary,
   ScheduleConflictDetail,
 } from '../../types/academic.types.js';
+
+const CLASSES_CACHE_NS = 'classes';
+const CLASSES_CACHE_TTL_SECONDS = 60;
 import {
   generateSequentialCode,
   hasTimeOverlap,
@@ -197,6 +201,20 @@ export class ClassService {
     const limit = query.limit ?? 50;
     const skip = (page - 1) * limit;
 
+    const cacheable = !query.search;
+    let cacheKey: string | null = null;
+    if (cacheable) {
+      const version = await CacheService.getVersion(CLASSES_CACHE_NS);
+      cacheKey = `classes:v${version}:pub=${publicOnly}:per=${query.periodId ?? ''}:prog=${query.programId ?? ''}:teach=${query.teacherId ?? ''}:p=${page}:l=${limit}`;
+      const cached = await CacheService.get<{
+        classes: ClassScheduleSummary[];
+        pagination: { page: number; limit: number; totalItems: number; totalPages: number };
+      }>(cacheKey);
+      if (cached !== null) {
+        return cached;
+      }
+    }
+
     const [rows, totalItems] = await Promise.all([
       prisma.classSchedule.findMany({
         where,
@@ -208,7 +226,7 @@ export class ClassService {
       prisma.classSchedule.count({ where }),
     ]);
 
-    return {
+    const result = {
       classes: rows.map(mapClassSummary),
       pagination: {
         page,
@@ -217,6 +235,12 @@ export class ClassService {
         totalPages: Math.max(1, Math.ceil(totalItems / limit)),
       },
     };
+
+    if (cacheKey) {
+      await CacheService.set(cacheKey, result, CLASSES_CACHE_TTL_SECONDS);
+    }
+
+    return result;
   }
 
   static async getClassById(classId: string): Promise<ClassScheduleDetail | null> {
@@ -319,6 +343,8 @@ export class ClassService {
       include: classInclude,
     });
 
+    await CacheService.bumpVersion(CLASSES_CACHE_NS);
+
     return { created: true, data: mapClassSummary(created) };
   }
 
@@ -394,6 +420,8 @@ export class ClassService {
       include: classInclude,
     });
 
+    await CacheService.bumpVersion(CLASSES_CACHE_NS);
+
     return { updated: true, data: mapClassSummary(updated) };
   }
 
@@ -418,6 +446,7 @@ export class ClassService {
     }
 
     await prisma.classSchedule.delete({ where: { classId } });
+    await CacheService.bumpVersion(CLASSES_CACHE_NS);
     return { deleted: true };
   }
 }

@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
+import { setRequestActor } from '../config/request-context.js';
 import { AuthenticatedRequest, UserTokenPayload, UserRole } from '../types/auth.types.js';
 
 export const authenticateJWT = (
@@ -23,6 +24,7 @@ export const authenticateJWT = (
   try {
     const decoded = jwt.verify(token, env.JWT_SECRET) as UserTokenPayload;
     req.user = decoded;
+    setRequestActor(`${decoded.role}:${decoded.userId}`);
     next();
   } catch {
     res.status(401).json({

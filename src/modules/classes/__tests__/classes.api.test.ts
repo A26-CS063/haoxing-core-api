@@ -23,6 +23,13 @@ vi.mock('../../../config/database.js', () => ({
 vi.mock('../../../config/redis.js', () => ({
   redisClient: null,
   isRedisConnected: false,
+  CacheService: {
+    get: vi.fn().mockResolvedValue(null),
+    set: vi.fn().mockResolvedValue(undefined),
+    del: vi.fn().mockResolvedValue(undefined),
+    getVersion: vi.fn().mockResolvedValue(1),
+    bumpVersion: vi.fn().mockResolvedValue(undefined),
+  },
 }));
 
 import app from '../../../app.js';

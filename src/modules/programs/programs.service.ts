@@ -1,8 +1,16 @@
 import { Prisma } from '../../../generated/prisma/client.js';
 import { prisma } from '../../config/database.js';
+import { CacheService } from '../../config/redis.js';
 import { PeriodResponse, ProgramResponse, TeacherResponse } from '../../types/academic.types.js';
 import { generateSequentialCode } from '../../utils/schedule.util.js';
 import { CreateProgramInput, ProgramQueryInput, UpdateProgramInput } from './programs.schema.js';
+
+const PROGRAMS_CACHE_NS = 'programs';
+const CLASSES_CACHE_NS = 'classes';
+const PROGRAMS_CACHE_TTL_SECONDS = 120;
+const REFERENCE_CACHE_TTL_SECONDS = 300;
+const TEACHERS_CACHE_KEY = 'programs:teachers:all';
+const PERIODS_CACHE_KEY = 'programs:periods:all';
 
 function mapProgram(row: {
   programId: string;
@@ -63,12 +71,28 @@ export class ProgramService {
       where.requiresPretest = query.requiresPretest === 'true';
     }
 
+    const cacheable = !query.search;
+    let cacheKey: string | null = null;
+    if (cacheable) {
+      const version = await CacheService.getVersion(PROGRAMS_CACHE_NS);
+      cacheKey = `programs:v${version}:pub=${publicOnly}:type=${query.programType ?? ''}:active=${query.isActive ?? ''}:pre=${query.requiresPretest ?? ''}`;
+      const cached = await CacheService.get<ProgramResponse[]>(cacheKey);
+      if (cached !== null) {
+        return cached;
+      }
+    }
+
     const rows = await prisma.program.findMany({
       where,
       orderBy: { programId: 'asc' },
     });
 
-    return rows.map(mapProgram);
+    const programs = rows.map(mapProgram);
+    if (cacheKey) {
+      await CacheService.set(cacheKey, programs, PROGRAMS_CACHE_TTL_SECONDS);
+    }
+
+    return programs;
   }
 
   static async getProgramById(programId: string): Promise<ProgramResponse | null> {
@@ -106,6 +130,11 @@ export class ProgramService {
       },
     });
 
+    await Promise.all([
+      CacheService.bumpVersion(PROGRAMS_CACHE_NS),
+      CacheService.bumpVersion(CLASSES_CACHE_NS),
+    ]);
+
     return mapProgram(created);
   }
 
@@ -141,6 +170,11 @@ export class ProgramService {
       data: updateData,
     });
 
+    await Promise.all([
+      CacheService.bumpVersion(PROGRAMS_CACHE_NS),
+      CacheService.bumpVersion(CLASSES_CACHE_NS),
+    ]);
+
     return mapProgram(updated);
   }
 
@@ -171,18 +205,37 @@ export class ProgramService {
       where: { programId },
     });
 
+    await Promise.all([
+      CacheService.bumpVersion(PROGRAMS_CACHE_NS),
+      CacheService.bumpVersion(CLASSES_CACHE_NS),
+    ]);
+
     return { deleted: true, data: mapProgram(deleted) };
   }
 
   static async getAllTeachers(): Promise<TeacherResponse[]> {
-    return prisma.teacher.findMany({
+    const cached = await CacheService.get<TeacherResponse[]>(TEACHERS_CACHE_KEY);
+    if (cached !== null) {
+      return cached;
+    }
+
+    const teachers = await prisma.teacher.findMany({
       orderBy: { teacherId: 'asc' },
     });
+    await CacheService.set(TEACHERS_CACHE_KEY, teachers, REFERENCE_CACHE_TTL_SECONDS);
+    return teachers;
   }
 
   static async getAllPeriods(): Promise<PeriodResponse[]> {
-    return prisma.period.findMany({
+    const cached = await CacheService.get<PeriodResponse[]>(PERIODS_CACHE_KEY);
+    if (cached !== null) {
+      return cached;
+    }
+
+    const periods = await prisma.period.findMany({
       orderBy: { startDate: 'asc' },
     });
+    await CacheService.set(PERIODS_CACHE_KEY, periods, REFERENCE_CACHE_TTL_SECONDS);
+    return periods;
   }
 }

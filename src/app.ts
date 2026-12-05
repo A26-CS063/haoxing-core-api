@@ -19,6 +19,7 @@ import publicRoutes from './modules/public/public.routes.js';
 import reviewsRoutes from './modules/reviews/reviews.routes.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { generalLimiter } from './middlewares/rateLimit.middleware.js';
+import { requestTelemetryMiddleware } from './middlewares/telemetry.middleware.js';
 
 const app = express();
 
@@ -45,6 +46,7 @@ app.use(
   )
 );
 app.use(morgan('dev'));
+app.use(requestTelemetryMiddleware);
 app.use(express.json({ limit: '100kb' }));
 app.use('/api/v1', generalLimiter);
 
