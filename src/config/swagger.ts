@@ -479,6 +479,21 @@ export const swaggerSpec = {
           },
         },
       },
+      CmsImageUploadResult: {
+        type: 'object',
+        properties: {
+          url: {
+            type: 'string',
+            example:
+              'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto/v1700000000/haoxing/cms/hero/banner',
+          },
+          publicId: { type: 'string', example: 'haoxing/cms/hero/banner' },
+          format: { type: 'string', example: 'webp' },
+          bytes: { type: 'integer', example: 124560 },
+          width: { type: 'integer', nullable: true, example: 1200 },
+          height: { type: 'integer', nullable: true, example: 630 },
+        },
+      },
       CreateTeacherInput: {
         type: 'object',
         required: ['name', 'specialization'],
@@ -1747,6 +1762,60 @@ export const swaggerSpec = {
           401: { description: 'Token JWT tidak ada atau kedaluwarsa' },
           403: { description: 'Peran bukan admin (pemilik ditolak)' },
           413: { description: 'Ukuran body melebihi batas maksimum 100 KB' },
+        },
+      },
+    },
+    '/api/v1/cms/upload': {
+      post: {
+        summary: 'Unggah Gambar CMS ke Cloudinary (Khusus Admin)',
+        tags: ['CMS'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                required: ['image'],
+                properties: {
+                  image: {
+                    type: 'string',
+                    format: 'binary',
+                    description: 'File gambar (JPG, PNG, atau WebP, maksimal 4 MB)',
+                  },
+                  section: {
+                    type: 'string',
+                    enum: ['hero', 'programs', 'tutors', 'general'],
+                    default: 'hero',
+                    description: 'Subfolder tujuan di Cloudinary',
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: 'Gambar berhasil diunggah ke Cloudinary',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    success: { type: 'boolean', example: true },
+                    message: { type: 'string', example: 'Gambar berhasil diunggah' },
+                    data: { $ref: '#/components/schemas/CmsImageUploadResult' },
+                  },
+                },
+              },
+            },
+          },
+          400: { description: 'File gambar tidak ada, format tidak didukung, atau field salah' },
+          401: { description: 'Token JWT tidak ada atau kedaluwarsa' },
+          403: { description: 'Peran bukan admin (pemilik ditolak)' },
+          413: { description: 'Ukuran gambar melebihi batas maksimum 4 MB' },
+          502: { description: 'Gagal mengunggah gambar ke layanan penyimpanan Cloudinary' },
+          503: { description: 'Layanan penyimpanan gambar Cloudinary belum dikonfigurasi' },
         },
       },
     },

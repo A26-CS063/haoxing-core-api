@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
 export const MAX_CMS_BODY_BYTES = 100 * 1024;
+export const MAX_CMS_IMAGE_BYTES = 4 * 1024 * 1024;
+export const ALLOWED_CMS_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+
+export type AllowedCmsImageMimeType = (typeof ALLOWED_CMS_IMAGE_MIME_TYPES)[number];
 
 const HTML_TAG_REGEX = /<\/?[a-zA-Z][^>]*>/;
 const INSTAGRAM_HANDLE_REGEX = /^@?[a-zA-Z0-9._]{1,30}$/;
@@ -173,3 +177,83 @@ export const siteContentSchema = z
   .strict();
 
 export type SiteContentInput = z.infer<typeof siteContentSchema>;
+
+export const cmsUploadBodySchema = z
+  .object({
+    section: z
+      .enum(['hero', 'programs', 'tutors', 'general'], {
+        message: 'Section upload hanya boleh bernilai hero, programs, tutors, atau general',
+      })
+      .default('hero'),
+  })
+  .strict();
+
+export type CmsUploadBodyInput = z.infer<typeof cmsUploadBodySchema>;
+
+export function normalizeImageMimeType(mimeType: string): string {
+  const lower = mimeType.toLowerCase().trim();
+  return lower === 'image/jpg' ? 'image/jpeg' : lower;
+}
+
+export function detectImageMimeFromBuffer(buffer: Buffer): AllowedCmsImageMimeType | null {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return 'image/jpeg';
+  }
+
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'image/webp';
+  }
+
+  return null;
+}
+
+export function validateUploadedImageFile(file: {
+  mimetype: string;
+  buffer: Buffer;
+}): { valid: true; mimeType: AllowedCmsImageMimeType } | { valid: false; message: string } {
+  if (file.buffer.length === 0) {
+    return {
+      valid: false,
+      message: 'File gambar tidak boleh kosong',
+    };
+  }
+
+  const normalizedMime = normalizeImageMimeType(file.mimetype);
+  if (!ALLOWED_CMS_IMAGE_MIME_TYPES.includes(normalizedMime as AllowedCmsImageMimeType)) {
+    return {
+      valid: false,
+      message: 'Format gambar tidak didukung. Gunakan JPG, PNG, atau WebP',
+    };
+  }
+
+  const detectedMime = detectImageMimeFromBuffer(file.buffer);
+  if (!detectedMime || detectedMime !== normalizedMime) {
+    return {
+      valid: false,
+      message: 'Isi file gambar tidak valid atau tidak sesuai dengan format JPG, PNG, atau WebP',
+    };
+  }
+
+  return {
+    valid: true,
+    mimeType: detectedMime,
+  };
+}

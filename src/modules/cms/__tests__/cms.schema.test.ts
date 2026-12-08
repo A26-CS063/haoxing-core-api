@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { siteContentSchema } from '../cms.schema.js';
+import {
+  cmsUploadBodySchema,
+  detectImageMimeFromBuffer,
+  siteContentSchema,
+  validateUploadedImageFile,
+} from '../cms.schema.js';
 
 const validPayload = {
   hero: {
@@ -141,5 +146,61 @@ describe('CMS SiteContent Zod Schema', () => {
       contact: { ...validPayload.contact, instagram: 'haoxing_mandarin.1' },
     });
     expect(plainInstagram.success).toBe(true);
+  });
+});
+
+describe('CMS Image Upload Schema & Magic-Byte Validation', () => {
+  const validPngBuffer = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+  const validJpegBuffer = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+  const validWebpBuffer = Buffer.from('RIFF\x00\x00\x00\x00WEBP', 'binary');
+
+  it('should validate upload section body with default hero', () => {
+    expect(cmsUploadBodySchema.parse({})).toEqual({ section: 'hero' });
+    expect(cmsUploadBodySchema.parse({ section: 'tutors' })).toEqual({ section: 'tutors' });
+    expect(cmsUploadBodySchema.safeParse({ section: 'unknown' }).success).toBe(false);
+    expect(cmsUploadBodySchema.safeParse({ section: 'hero', extra: 'x' }).success).toBe(false);
+  });
+
+  it('should detect and validate valid PNG, JPEG, and WebP buffers', () => {
+    expect(detectImageMimeFromBuffer(validPngBuffer)).toBe('image/png');
+    expect(detectImageMimeFromBuffer(validJpegBuffer)).toBe('image/jpeg');
+    expect(detectImageMimeFromBuffer(validWebpBuffer)).toBe('image/webp');
+
+    expect(validateUploadedImageFile({ mimetype: 'image/png', buffer: validPngBuffer })).toEqual({
+      valid: true,
+      mimeType: 'image/png',
+    });
+    expect(validateUploadedImageFile({ mimetype: 'image/jpg', buffer: validJpegBuffer })).toEqual({
+      valid: true,
+      mimeType: 'image/jpeg',
+    });
+    expect(validateUploadedImageFile({ mimetype: 'image/webp', buffer: validWebpBuffer })).toEqual({
+      valid: true,
+      mimeType: 'image/webp',
+    });
+  });
+
+  it('should reject empty buffers, unsupported MIME types, and spoofed magic bytes', () => {
+    expect(
+      validateUploadedImageFile({ mimetype: 'image/png', buffer: Buffer.alloc(0) }).valid
+    ).toBe(false);
+    expect(
+      validateUploadedImageFile({
+        mimetype: 'image/svg+xml',
+        buffer: Buffer.from('<svg></svg>'),
+      }).valid
+    ).toBe(false);
+    expect(
+      validateUploadedImageFile({
+        mimetype: 'image/jpeg',
+        buffer: validPngBuffer,
+      }).valid
+    ).toBe(false);
+    expect(
+      validateUploadedImageFile({
+        mimetype: 'image/png',
+        buffer: Buffer.from('not-an-image'),
+      }).valid
+    ).toBe(false);
   });
 });

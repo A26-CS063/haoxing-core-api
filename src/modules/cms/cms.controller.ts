@@ -1,7 +1,12 @@
 import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../../types/auth.types.js';
-import { MAX_CMS_BODY_BYTES, siteContentSchema } from './cms.schema.js';
-import { CmsService } from './cms.service.js';
+import {
+  cmsUploadBodySchema,
+  MAX_CMS_BODY_BYTES,
+  siteContentSchema,
+  validateUploadedImageFile,
+} from './cms.schema.js';
+import { CmsService, CmsUploadError } from './cms.service.js';
 
 export class CmsController {
   static async getContent(_req: Request, res: Response): Promise<void> {
@@ -55,5 +60,66 @@ export class CmsController {
       message: 'Isi website berhasil disimpan',
       data: savedContent,
     });
+  }
+
+  static async uploadImage(req: AuthenticatedRequest, res: Response): Promise<void> {
+    if (!req.user?.userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Sesi pengguna tidak valid',
+      });
+      return;
+    }
+
+    if (!req.file) {
+      res.status(400).json({
+        success: false,
+        message: 'File gambar wajib diunggah pada field "image"',
+      });
+      return;
+    }
+
+    const fileCheck = validateUploadedImageFile(req.file);
+    if (!fileCheck.valid) {
+      res.status(400).json({
+        success: false,
+        message: fileCheck.message,
+      });
+      return;
+    }
+
+    const bodyParse = cmsUploadBodySchema.safeParse(req.body ?? {});
+    if (!bodyParse.success) {
+      const errorList = bodyParse.error.issues.map((issue) => {
+        const fieldPath = issue.path.length > 0 ? issue.path.join('.') : 'body';
+        return `${fieldPath}: ${issue.message}`;
+      });
+
+      res.status(400).json({
+        success: false,
+        message: `Validasi upload gambar gagal: ${errorList[0] ?? 'Format tidak sesuai'}`,
+        errors: errorList,
+      });
+      return;
+    }
+
+    try {
+      const uploaded = await CmsService.uploadImage(req.file.buffer, bodyParse.data.section);
+      res.status(201).json({
+        success: true,
+        message: 'Gambar berhasil diunggah',
+        data: uploaded,
+      });
+    } catch (error) {
+      if (error instanceof CmsUploadError) {
+        res.status(error.statusCode).json({
+          success: false,
+          message: error.message,
+        });
+        return;
+      }
+
+      throw error;
+    }
   }
 }

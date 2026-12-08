@@ -9,8 +9,18 @@ vi.mock('../../../config/database.js', () => ({
   },
 }));
 
+vi.mock('../../../config/cloudinary.js', () => ({
+  isCloudinaryConfigured: vi.fn(),
+  getCloudinaryUploadFolder: vi.fn((section: string) => `haoxing/cms/${section}`),
+  uploadImageBufferToCloudinary: vi.fn(),
+}));
+
+import {
+  isCloudinaryConfigured,
+  uploadImageBufferToCloudinary,
+} from '../../../config/cloudinary.js';
 import { prisma } from '../../../config/database.js';
-import { CmsService } from '../cms.service.js';
+import { CmsService, CmsUploadError } from '../cms.service.js';
 
 const sampleContent = {
   hero: {
@@ -94,5 +104,48 @@ describe('CmsService', () => {
       select: { data: true },
     });
     expect(result).toEqual(sampleContent);
+  });
+
+  it('uploadImage should throw 503 CmsUploadError when Cloudinary is not configured', async () => {
+    vi.mocked(isCloudinaryConfigured).mockReturnValueOnce(false);
+
+    await expect(CmsService.uploadImage(Buffer.from('abc'), 'hero')).rejects.toMatchObject({
+      name: 'CmsUploadError',
+      statusCode: 503,
+    } satisfies Partial<CmsUploadError>);
+  });
+
+  it('uploadImage should upload buffer to Cloudinary folder and return metadata', async () => {
+    const uploaded = {
+      url: 'https://res.cloudinary.com/demo/image/upload/v1/haoxing/cms/hero/img.png',
+      publicId: 'haoxing/cms/hero/img',
+      format: 'png',
+      bytes: 1234,
+      width: 800,
+      height: 600,
+    };
+    vi.mocked(isCloudinaryConfigured).mockReturnValueOnce(true);
+    vi.mocked(uploadImageBufferToCloudinary).mockResolvedValueOnce(uploaded);
+
+    const buffer = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+    const result = await CmsService.uploadImage(buffer, 'hero');
+
+    expect(uploadImageBufferToCloudinary).toHaveBeenCalledWith(buffer, {
+      folder: 'haoxing/cms/hero',
+    });
+    expect(result).toEqual(uploaded);
+  });
+
+  it('uploadImage should throw 502 CmsUploadError when Cloudinary upload fails', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.mocked(isCloudinaryConfigured).mockReturnValueOnce(true);
+    vi.mocked(uploadImageBufferToCloudinary).mockRejectedValueOnce(new Error('Network down'));
+
+    await expect(CmsService.uploadImage(Buffer.from('abc'), 'general')).rejects.toMatchObject({
+      name: 'CmsUploadError',
+      statusCode: 502,
+    } satisfies Partial<CmsUploadError>);
+
+    consoleSpy.mockRestore();
   });
 });

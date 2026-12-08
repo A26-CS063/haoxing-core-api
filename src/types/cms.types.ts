@@ -38,3 +38,14 @@ export interface SiteContentPayload {
   tutors: CmsTutorItem[];
   contact: CmsContactInfo;
 }
+
+export type CmsUploadSection = 'hero' | 'programs' | 'tutors' | 'general';
+
+export interface CmsImageUploadResult {
+  url: string;
+  publicId: string;
+  format: string;
+  bytes: number;
+  width: number | null;
+  height: number | null;
+}

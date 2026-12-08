@@ -18,6 +18,11 @@ const envSchema = z.object({
   AI_PREDICT_LEVEL_PATH: z.string().default('/api/v1/predict-level'),
   AI_PREDICT_HSK_PATH: z.string().default('/api/v1/predict-hsk'),
   AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().min(500).max(120000).default(35000),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
+  CLOUDINARY_URL: z.string().optional(),
+  CLOUDINARY_UPLOAD_FOLDER: z.string().default('haoxing/cms'),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
