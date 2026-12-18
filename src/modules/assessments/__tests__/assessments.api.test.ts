@@ -102,7 +102,7 @@ describe('Assessments Private API Endpoints', () => {
     env.AI_SERVICE_URL = originalAiUrl;
   });
 
-  it('should reject unauthenticated requests with 401 and restrict write/predict actions from pemilik with 403', async () => {
+  it('should reject unauthenticated requests with 401 and allow pemilik/laoshi write/predict actions', async () => {
     const noAuthGet = await request(app).get('/api/v1/assessments');
     expect(noAuthGet.status).toBe(401);
 
@@ -117,34 +117,23 @@ describe('Assessments Private API Endpoints', () => {
     });
     expect(noAuthPredict.status).toBe(401);
 
-    const pemilikPredict = await request(app)
+    const laoshiToken = jwt.sign(
+      { userId: 'laoshi-uuid-789', email: 'laoshi@haoxing.id', role: 'laoshi' },
+      env.JWT_SECRET,
+      { expiresIn: '1d' }
+    );
+
+    const pemilikBadPredict = await request(app)
       .post('/api/v1/assessments/predict-level')
       .set('Authorization', `Bearer ${pemilikToken}`)
-      .send({
-        level_diminta: 3,
-        pelafalan: 80,
-        kelancaran: 80,
-        tata_bahasa: 80,
-        kosakata: 80,
-        nada: 80,
-        komunikasi: 80,
-      });
-    expect(pemilikPredict.status).toBe(403);
+      .send({ level_diminta: 9, pelafalan: 80 });
+    expect(pemilikBadPredict.status).toBe(400);
 
-    const pemilikCreate = await request(app)
+    const laoshiBadCreate = await request(app)
       .post('/api/v1/assessments')
-      .set('Authorization', `Bearer ${pemilikToken}`)
-      .send({
-        studentId: 'HX-26001',
-        requestedLevel: 'Shuo 3',
-        pelafalan: 80,
-        kelancaran: 80,
-        tata_bahasa: 80,
-        kosakata: 80,
-        nada: 80,
-        komunikasi: 80,
-      });
-    expect(pemilikCreate.status).toBe(403);
+      .set('Authorization', `Bearer ${laoshiToken}`)
+      .send({});
+    expect(laoshiBadCreate.status).toBe(400);
   });
 
   it('POST /api/v1/assessments/predict-level & /predict-hsk should validate input and proxy AI (plus fallback)', async () => {

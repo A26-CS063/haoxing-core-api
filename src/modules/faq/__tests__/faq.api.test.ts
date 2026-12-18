@@ -198,10 +198,25 @@ describe('FAQ Gen AI Proxy & History API Endpoints', () => {
       .set('Authorization', `Bearer ${pemilikToken}`);
     expect(detailOk.status).toBe(200);
 
+    vi.mocked(prisma.faqHistory.findUnique).mockResolvedValueOnce({
+      faqId: sampleUuid,
+      question: 'tanya admin',
+      answer: 'Jawaban admin test',
+      sources: [],
+      mode: 'generative',
+      status: 'success',
+      errorMessage: null,
+      responseTimeMs: 3610,
+      clientIp: '127.0.0.1',
+      requestedById: 'pemilik-uuid-456',
+      requestedBy: { email: 'pemilik@haoxing.id' },
+      createdAt: new Date('2026-12-04T13:52:03.000Z'),
+    } as never);
+    vi.mocked(prisma.faqHistory.delete).mockResolvedValueOnce({} as never);
     const pemilikDelete = await request(app)
       .delete(`/api/v1/faq/history/${sampleUuid}`)
       .set('Authorization', `Bearer ${pemilikToken}`);
-    expect(pemilikDelete.status).toBe(403);
+    expect(pemilikDelete.status).toBe(200);
 
     vi.mocked(prisma.faqHistory.findUnique).mockResolvedValueOnce({
       faqId: sampleUuid,

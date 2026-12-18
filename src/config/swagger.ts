@@ -547,7 +547,7 @@ export const swaggerSpec = {
     },
     '/api/v1/auth/login': {
       post: {
-        summary: 'Login Akun (Admin / Pemilik)',
+        summary: 'Login Akun (Admin / Pemilik / Laoshi)',
         tags: ['Auth'],
         requestBody: {
           required: true,
@@ -1747,7 +1747,7 @@ export const swaggerSpec = {
         },
       },
       put: {
-        summary: 'Perbarui Seluruh Konten Landing Page CMS (Khusus Admin)',
+        summary: 'Perbarui Seluruh Konten Landing Page CMS (Admin / Pemilik)',
         tags: ['CMS'],
         security: [{ BearerAuth: [] }],
         requestBody: {
@@ -1760,14 +1760,14 @@ export const swaggerSpec = {
           200: { description: 'Isi website berhasil disimpan' },
           400: { description: 'Validasi isi website gagal' },
           401: { description: 'Token JWT tidak ada atau kedaluwarsa' },
-          403: { description: 'Peran bukan admin (pemilik ditolak)' },
+          403: { description: 'Peran tidak diizinkan (laoshi ditolak)' },
           413: { description: 'Ukuran body melebihi batas maksimum 100 KB' },
         },
       },
     },
     '/api/v1/cms/upload': {
       post: {
-        summary: 'Unggah Gambar CMS ke Cloudinary (Khusus Admin)',
+        summary: 'Unggah Gambar CMS ke Cloudinary (Admin / Pemilik)',
         tags: ['CMS'],
         security: [{ BearerAuth: [] }],
         requestBody: {
@@ -1812,7 +1812,7 @@ export const swaggerSpec = {
           },
           400: { description: 'File gambar tidak ada, format tidak didukung, atau field salah' },
           401: { description: 'Token JWT tidak ada atau kedaluwarsa' },
-          403: { description: 'Peran bukan admin (pemilik ditolak)' },
+          403: { description: 'Peran tidak diizinkan (laoshi ditolak)' },
           413: { description: 'Ukuran gambar melebihi batas maksimum 4 MB' },
           502: { description: 'Gagal mengunggah gambar ke layanan penyimpanan Cloudinary' },
           503: { description: 'Layanan penyimpanan gambar Cloudinary belum dikonfigurasi' },

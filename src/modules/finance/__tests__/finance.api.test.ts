@@ -81,31 +81,47 @@ const pemilikToken = jwt.sign(
   { expiresIn: '1d' }
 );
 
+const laoshiToken = jwt.sign(
+  { userId: 'laoshi-uuid-789', email: 'laoshi@haoxing.id', role: 'laoshi' },
+  env.JWT_SECRET,
+  { expiresIn: '1d' }
+);
+
 describe('Finance API Endpoints', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('should enforce auth and read-only RBAC for pemilik on finance routes', async () => {
+  it('should enforce auth and block laoshi (403) on finance routes while allowing admin and pemilik', async () => {
     const unauth = await request(app).get('/api/v1/finance/payments');
     expect(unauth.status).toBe(401);
 
-    const pemilikPost = await request(app)
+    const laoshiGet = await request(app)
+      .get('/api/v1/finance/payments')
+      .set('Authorization', `Bearer ${laoshiToken}`);
+    expect(laoshiGet.status).toBe(403);
+
+    const laoshiPost = await request(app)
       .post('/api/v1/finance/payments')
-      .set('Authorization', `Bearer ${pemilikToken}`)
+      .set('Authorization', `Bearer ${laoshiToken}`)
       .send({
         registrationId: 'G0001',
         amountIdr: 500000,
         method: 'qris',
         paymentKind: 'dp',
       });
-    expect(pemilikPost.status).toBe(403);
+    expect(laoshiPost.status).toBe(403);
 
-    const pemilikPatchRefund = await request(app)
+    const laoshiPatchRefund = await request(app)
       .patch('/api/v1/finance/refunds/R001')
-      .set('Authorization', `Bearer ${pemilikToken}`)
+      .set('Authorization', `Bearer ${laoshiToken}`)
       .send({ isEligible: true });
-    expect(pemilikPatchRefund.status).toBe(403);
+    expect(laoshiPatchRefund.status).toBe(403);
+
+    const laoshiReport = await request(app)
+      .get('/api/v1/finance/reports/summary')
+      .set('Authorization', `Bearer ${laoshiToken}`);
+    expect(laoshiReport.status).toBe(403);
   });
 
   it('Payments endpoints should cover list, detail, create, delete, validation, and 404 branches', async () => {

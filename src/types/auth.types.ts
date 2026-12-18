@@ -1,6 +1,6 @@
 import { Request } from 'express';
 
-export type UserRole = 'admin' | 'pemilik';
+export type UserRole = 'admin' | 'pemilik' | 'laoshi';
 
 export interface UserTokenPayload {
   userId: string;

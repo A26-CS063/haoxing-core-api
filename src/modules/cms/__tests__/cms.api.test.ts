@@ -50,6 +50,12 @@ const pemilikToken = jwt.sign(
   { expiresIn: '1d' }
 );
 
+const laoshiToken = jwt.sign(
+  { userId: 'laoshi-uuid-789', email: 'laoshi@haoxing.id', role: 'laoshi' },
+  env.JWT_SECRET,
+  { expiresIn: '1d' }
+);
+
 const validSiteContent = {
   hero: {
     eyebrow: 'by Haoxing Mandarin Center',
@@ -111,15 +117,24 @@ describe('CMS Public & Admin Endpoints', () => {
     expect(savedRes.body.data).toEqual(validSiteContent);
   });
 
-  it('PUT /api/v1/cms/content should reject unauthenticated (401) and pemilik (403)', async () => {
+  it('PUT /api/v1/cms/content should reject unauthenticated (401) and laoshi (403), and allow pemilik', async () => {
     const noAuthRes = await request(app).put('/api/v1/cms/content').send(validSiteContent);
     expect(noAuthRes.status).toBe(401);
 
+    const laoshiRes = await request(app)
+      .put('/api/v1/cms/content')
+      .set('Authorization', `Bearer ${laoshiToken}`)
+      .send(validSiteContent);
+    expect(laoshiRes.status).toBe(403);
+
+    vi.mocked(prisma.siteContent.upsert).mockResolvedValueOnce({
+      data: validSiteContent,
+    } as never);
     const pemilikRes = await request(app)
       .put('/api/v1/cms/content')
       .set('Authorization', `Bearer ${pemilikToken}`)
       .send(validSiteContent);
-    expect(pemilikRes.status).toBe(403);
+    expect(pemilikRes.status).toBe(200);
   });
 
   it('PUT /api/v1/cms/content should return 400 on validation errors and 413 when body exceeds 100 KB', async () => {
@@ -171,15 +186,30 @@ describe('CMS Public & Admin Endpoints', () => {
   describe('POST /api/v1/cms/upload', () => {
     const validPngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
 
-    it('should reject unauthenticated (401) and pemilik (403)', async () => {
+    it('should reject unauthenticated (401) and laoshi (403), and allow pemilik', async () => {
       const noAuthRes = await request(app).post('/api/v1/cms/upload');
       expect(noAuthRes.status).toBe(401);
 
+      const laoshiRes = await request(app)
+        .post('/api/v1/cms/upload')
+        .set('Authorization', `Bearer ${laoshiToken}`)
+        .attach('image', validPngBytes, { filename: 'banner.png', contentType: 'image/png' });
+      expect(laoshiRes.status).toBe(403);
+
+      vi.mocked(isCloudinaryConfigured).mockReturnValueOnce(true);
+      vi.mocked(uploadImageBufferToCloudinary).mockResolvedValueOnce({
+        url: 'https://res.cloudinary.com/demo/image/upload/v1/haoxing/cms/hero/pemilik.png',
+        publicId: 'haoxing/cms/hero/pemilik',
+        width: 1200,
+        height: 800,
+        format: 'png',
+        bytes: 9,
+      });
       const pemilikRes = await request(app)
         .post('/api/v1/cms/upload')
         .set('Authorization', `Bearer ${pemilikToken}`)
         .attach('image', validPngBytes, { filename: 'banner.png', contentType: 'image/png' });
-      expect(pemilikRes.status).toBe(403);
+      expect(pemilikRes.status).toBe(201);
     });
 
     it('should return 400 when image is missing, field name is wrong, format is invalid, or magic bytes mismatch', async () => {

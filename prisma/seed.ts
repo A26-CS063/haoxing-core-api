@@ -178,7 +178,18 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Default Admin and Owner accounts created successfully.');
+  await prisma.user.create({
+    data: {
+      userCode: 'U04',
+      fullName: 'Laoshi Haoxing',
+      email: 'laoshi@haoxing.id',
+      passwordHash: hashedPassword,
+      role: 'laoshi',
+      isActive: true,
+    },
+  });
+
+  console.log('[SEED] Default Admin, Owner, and Laoshi accounts created successfully.');
 
   // 3. Seed Initial Landing Page CMS Sections
   await prisma.landingContent.createMany({

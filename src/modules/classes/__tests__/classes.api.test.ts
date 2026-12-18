@@ -129,11 +129,11 @@ describe('Classes API Endpoints', () => {
   });
 
   it('POST /api/v1/classes should validate body, detect conflicts, handle 404, and create when clear', async () => {
-    const forbidden = await request(app)
+    const pemilikBadBody = await request(app)
       .post('/api/v1/classes')
       .set('Authorization', `Bearer ${pemilikToken}`)
       .send({});
-    expect(forbidden.status).toBe(403);
+    expect(pemilikBadBody.status).toBe(400);
 
     const badBody = await request(app)
       .post('/api/v1/classes')

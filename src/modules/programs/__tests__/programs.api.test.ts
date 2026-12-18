@@ -155,12 +155,12 @@ describe('Programs & Public Catalog API Endpoints', () => {
     expect(detailMissing.status).toBe(404);
   });
 
-  it('POST / PATCH / DELETE /api/v1/programs should enforce admin RBAC and handle all outcomes', async () => {
-    const forbidden = await request(app)
+  it('POST / PATCH / DELETE /api/v1/programs should allow admin/pemilik/laoshi and handle all outcomes', async () => {
+    const pemilikInvalid = await request(app)
       .post('/api/v1/programs')
       .set('Authorization', `Bearer ${pemilikToken}`)
       .send({});
-    expect(forbidden.status).toBe(403);
+    expect(pemilikInvalid.status).toBe(400);
 
     const invalidCreate = await request(app)
       .post('/api/v1/programs')
@@ -271,12 +271,16 @@ describe('Programs & Public Catalog API Endpoints', () => {
       dpDeadline: new Date('2027-01-09T00:00:00.000Z'),
     };
 
+    vi.mocked(prisma.teacher.findMany).mockResolvedValueOnce([{ teacherId: 'T11' }] as never);
+    vi.mocked(prisma.teacher.create).mockResolvedValueOnce(mockTeacher);
     const pemilikCreateTeacher = await request(app)
       .post('/api/v1/programs/teachers')
       .set('Authorization', `Bearer ${pemilikToken}`)
       .send({ name: 'Lin Laoshi', specialization: 'HSK 4' });
-    expect(pemilikCreateTeacher.status).toBe(403);
+    expect(pemilikCreateTeacher.status).toBe(201);
 
+    vi.mocked(prisma.period.findFirst).mockResolvedValueOnce(null);
+    vi.mocked(prisma.period.create).mockResolvedValueOnce(mockPeriod);
     const pemilikCreatePeriod = await request(app)
       .post('/api/v1/programs/periods')
       .set('Authorization', `Bearer ${pemilikToken}`)
@@ -286,7 +290,7 @@ describe('Programs & Public Catalog API Endpoints', () => {
         endDate: '2027-02-05',
         dpDeadline: '2027-01-09',
       });
-    expect(pemilikCreatePeriod.status).toBe(403);
+    expect(pemilikCreatePeriod.status).toBe(201);
 
     vi.mocked(prisma.teacher.findUnique).mockResolvedValueOnce(mockTeacher);
     const teacherDetail = await request(app)

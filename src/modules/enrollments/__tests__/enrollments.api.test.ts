@@ -164,12 +164,17 @@ describe('Enrollments API Endpoints', () => {
     expect(duplicateRes.body.data.conflicts[0].conflictType).toBe('duplicate_enrollment');
   });
 
-  it('POST /api/v1/enrollments should enforce RBAC, validation, conflicts, and error branches', async () => {
-    const forbidden = await request(app)
+  it('POST /api/v1/enrollments should enforce auth, validation, conflicts, and error branches', async () => {
+    const unauth = await request(app)
+      .post('/api/v1/enrollments')
+      .send({ studentId: 'S0001', classId: 'C0001' });
+    expect(unauth.status).toBe(401);
+
+    const pemilikBadBody = await request(app)
       .post('/api/v1/enrollments')
       .set('Authorization', `Bearer ${pemilikToken}`)
-      .send({ studentId: 'S0001', classId: 'C0001' });
-    expect(forbidden.status).toBe(403);
+      .send({});
+    expect(pemilikBadBody.status).toBe(400);
 
     const badBody = await request(app)
       .post('/api/v1/enrollments')

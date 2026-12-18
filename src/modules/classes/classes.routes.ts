@@ -6,10 +6,10 @@ const router = Router();
 
 router.use(authenticateJWT);
 
-router.get('/', requireRole(['admin', 'pemilik']), ClassController.getAll);
-router.get('/:id', requireRole(['admin', 'pemilik']), ClassController.getById);
-router.post('/', requireRole(['admin']), ClassController.create);
-router.patch('/:id', requireRole(['admin']), ClassController.update);
-router.delete('/:id', requireRole(['admin']), ClassController.delete);
+router.get('/', requireRole(['admin', 'pemilik', 'laoshi']), ClassController.getAll);
+router.get('/:id', requireRole(['admin', 'pemilik', 'laoshi']), ClassController.getById);
+router.post('/', requireRole(['admin', 'pemilik', 'laoshi']), ClassController.create);
+router.patch('/:id', requireRole(['admin', 'pemilik', 'laoshi']), ClassController.update);
+router.delete('/:id', requireRole(['admin', 'pemilik', 'laoshi']), ClassController.delete);
 
 export default router;

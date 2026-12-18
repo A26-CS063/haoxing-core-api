@@ -156,7 +156,12 @@ describe('Students API Endpoints', () => {
   });
 
   describe('POST /api/v1/students', () => {
-    it('should return 403 when pemilik attempts to create a student', async () => {
+    it('should return 201 when pemilik or laoshi creates a student', async () => {
+      vi.mocked(prisma.student.findMany)
+        .mockResolvedValueOnce([{ ...mockStudent, studentId: 'HX-26106' }])
+        .mockResolvedValueOnce([{ ...mockStudent, studentCode: 'HX-2026-1040' }]);
+      vi.mocked(prisma.student.create).mockResolvedValue(mockStudent);
+
       const res = await request(app)
         .post('/api/v1/students')
         .set('Authorization', `Bearer ${pemilikToken}`)
@@ -165,8 +170,8 @@ describe('Students API Endpoints', () => {
           phone: '0812-3456-7810',
         });
 
-      expect(res.status).toBe(403);
-      expect(res.body.success).toBe(false);
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
     });
 
     it('should return 201 and create student when admin submits valid payload', async () => {
@@ -210,13 +215,19 @@ describe('Students API Endpoints', () => {
   });
 
   describe('PATCH /api/v1/students/:id', () => {
-    it('should return 403 when pemilik attempts to update a student', async () => {
+    it('should return 200 when pemilik updates a student', async () => {
+      vi.mocked(prisma.student.findUnique).mockResolvedValue(mockStudent);
+      vi.mocked(prisma.student.update).mockResolvedValue({
+        ...mockStudent,
+        status: 'aktif',
+      });
+
       const res = await request(app)
         .patch('/api/v1/students/HX-26107')
         .set('Authorization', `Bearer ${pemilikToken}`)
         .send({ status: 'aktif' });
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(200);
     });
 
     it('should return 200 when admin updates student data', async () => {
@@ -264,12 +275,15 @@ describe('Students API Endpoints', () => {
   });
 
   describe('DELETE /api/v1/students/:id', () => {
-    it('should return 403 when pemilik attempts to delete a student', async () => {
+    it('should return 200 when pemilik deletes a student', async () => {
+      vi.mocked(prisma.student.findUnique).mockResolvedValue(mockStudent);
+      vi.mocked(prisma.student.delete).mockResolvedValue(mockStudent);
+
       const res = await request(app)
         .delete('/api/v1/students/HX-26107')
         .set('Authorization', `Bearer ${pemilikToken}`);
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(200);
     });
 
     it('should return 200 when admin deletes existing student', async () => {

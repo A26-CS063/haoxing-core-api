@@ -8,14 +8,19 @@ const router = Router();
 // Public landing page content endpoint
 router.get('/content', CmsController.getContent);
 
-// Admin-only CMS update endpoint (pemilik is explicitly rejected with 403)
-router.put('/content', authenticateJWT, requireRole(['admin']), CmsController.putContent);
+// CMS update endpoint (admin & pemilik allowed, laoshi rejected with 403)
+router.put(
+  '/content',
+  authenticateJWT,
+  requireRole(['admin', 'pemilik']),
+  CmsController.putContent
+);
 
-// Admin-only CMS image upload endpoint (Cloudinary)
+// CMS image upload endpoint (Cloudinary; admin & pemilik allowed, laoshi rejected with 403)
 router.post(
   '/upload',
   authenticateJWT,
-  requireRole(['admin']),
+  requireRole(['admin', 'pemilik']),
   parseCmsImageUpload,
   CmsController.uploadImage
 );

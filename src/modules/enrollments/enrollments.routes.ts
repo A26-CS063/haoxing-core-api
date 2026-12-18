@@ -6,13 +6,13 @@ const router = Router();
 
 router.use(authenticateJWT);
 
-router.get('/', requireRole(['admin', 'pemilik']), EnrollmentController.getAll);
+router.get('/', requireRole(['admin', 'pemilik', 'laoshi']), EnrollmentController.getAll);
 router.get(
   '/check-conflict',
-  requireRole(['admin', 'pemilik']),
+  requireRole(['admin', 'pemilik', 'laoshi']),
   EnrollmentController.checkConflict
 );
-router.post('/', requireRole(['admin']), EnrollmentController.create);
-router.delete('/:id', requireRole(['admin']), EnrollmentController.delete);
+router.post('/', requireRole(['admin', 'pemilik', 'laoshi']), EnrollmentController.create);
+router.delete('/:id', requireRole(['admin', 'pemilik', 'laoshi']), EnrollmentController.delete);
 
 export default router;

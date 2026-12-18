@@ -86,11 +86,11 @@ describe('Reviews API Endpoints', () => {
       .set('Authorization', `Bearer ${pemilikToken}`);
     expect(detailMissing.status).toBe(404);
 
-    const pemilikCreate = await request(app)
+    const pemilikCreateBad = await request(app)
       .post('/api/v1/reviews')
       .set('Authorization', `Bearer ${pemilikToken}`)
-      .send({ studentId: 'S0001', rating: 5, reviewText: 'Test' });
-    expect(pemilikCreate.status).toBe(403);
+      .send({ studentId: 'S0001', rating: 0, reviewText: 'Test' });
+    expect(pemilikCreateBad.status).toBe(400);
   });
 
   it('should handle create, update, delete, validation, and 404 errors for admin', async () => {
