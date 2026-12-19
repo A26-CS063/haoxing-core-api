@@ -207,6 +207,18 @@ describe('CMS SiteContent Zod Schema', () => {
       contact: { ...validPayload.contact, instagram: 'haoxing_mandarin.1' },
     });
     expect(plainInstagram.success).toBe(true);
+
+    const validTiktok = siteContentSchema.safeParse({
+      ...validPayload,
+      contact: { ...validPayload.contact, tiktok: '@haoxing.mandarin' },
+    });
+    expect(validTiktok.success).toBe(true);
+
+    const tooLongTiktok = siteContentSchema.safeParse({
+      ...validPayload,
+      contact: { ...validPayload.contact, tiktok: 'a'.repeat(41) },
+    });
+    expect(tooLongTiktok.success).toBe(false);
   });
 });
 

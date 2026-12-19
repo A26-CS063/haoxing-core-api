@@ -70,6 +70,7 @@ export interface CmsContactInfo {
   address: string;
   whatsapp: string;
   instagram: string;
+  tiktok?: string;
 }
 
 export interface SiteContentPayload {

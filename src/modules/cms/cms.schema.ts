@@ -237,6 +237,7 @@ const contactSchema = z
           'Instagram harus kosong, @nama, atau nama (huruf, angka, titik, garis bawah, maksimal 30 karakter)',
       })
       .default(''),
+    tiktok: optionalPlainText('Akun TikTok', 40),
   })
   .strict();
 
