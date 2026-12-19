@@ -1819,6 +1819,90 @@ export const swaggerSpec = {
         },
       },
     },
+    '/api/v1/analytics/overview': {
+      get: {
+        summary: 'Analytics Dashboard Overview (Admin / Pemilik / Laoshi tanpa finance)',
+        tags: ['Analytics'],
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            in: 'query',
+            name: 'period',
+            schema: { type: 'string', enum: ['3m', '6m', '12m'], default: '6m' },
+          },
+          { in: 'query', name: 'startDate', schema: { type: 'string', example: '2026-07-01' } },
+          { in: 'query', name: 'endDate', schema: { type: 'string', example: '2026-12-31' } },
+        ],
+        responses: {
+          200: { description: 'Data analytics overview berhasil diambil' },
+          400: { description: 'Parameter query tidak valid' },
+          401: { description: 'Token JWT tidak ada atau kedaluwarsa' },
+        },
+      },
+    },
+    '/api/v1/analytics/students': {
+      get: {
+        summary: 'Analytics Tren & Status Siswa (Admin / Pemilik / Laoshi)',
+        tags: ['Analytics'],
+        security: [{ BearerAuth: [] }],
+        responses: { 200: { description: 'Data analytics siswa berhasil diambil' } },
+      },
+    },
+    '/api/v1/analytics/classes': {
+      get: {
+        summary: 'Analytics Okupansi Kelas & Beban Mengajar Laoshi (Admin / Pemilik / Laoshi)',
+        tags: ['Analytics'],
+        security: [{ BearerAuth: [] }],
+        responses: { 200: { description: 'Data analytics kelas berhasil diambil' } },
+      },
+    },
+    '/api/v1/analytics/assessments': {
+      get: {
+        summary: 'Analytics Distribusi Skor & Validasi Penilaian (Admin / Pemilik / Laoshi)',
+        tags: ['Analytics'],
+        security: [{ BearerAuth: [] }],
+        responses: { 200: { description: 'Data analytics penilaian berhasil diambil' } },
+      },
+    },
+    '/api/v1/analytics/reviews': {
+      get: {
+        summary: 'Analytics Rating & Sentimen Ulasan (Admin / Pemilik / Laoshi)',
+        tags: ['Analytics'],
+        security: [{ BearerAuth: [] }],
+        responses: { 200: { description: 'Data analytics ulasan berhasil diambil' } },
+      },
+    },
+    '/api/v1/analytics/finance': {
+      get: {
+        summary: 'Analytics Arus Kas, Metode Pembayaran & Refund (Admin / Pemilik)',
+        tags: ['Analytics'],
+        security: [{ BearerAuth: [] }],
+        responses: {
+          200: { description: 'Data analytics keuangan berhasil diambil' },
+          403: { description: 'Role laoshi ditolak' },
+        },
+      },
+    },
+    '/api/v1/export/dataset': {
+      get: {
+        summary:
+          'Download Seluruh Dataset Bersih (18 CSV dalam ZIP) untuk Data Science (Admin / Pemilik)',
+        tags: ['Export'],
+        security: [{ BearerAuth: [] }],
+        responses: {
+          200: {
+            description: 'File ZIP berisi folder clean/*.csv',
+            content: {
+              'application/zip': {
+                schema: { type: 'string', format: 'binary' },
+              },
+            },
+          },
+          401: { description: 'Token JWT tidak ada atau kedaluwarsa' },
+          403: { description: 'Role laoshi ditolak' },
+        },
+      },
+    },
   },
 };
 

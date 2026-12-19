@@ -239,6 +239,18 @@ describe('Assessments Private API Endpoints', () => {
     expect(updateRes.body.data.assessment.finalLaoshiLevel).toBe('Shuo 4');
 
     vi.mocked(prisma.assessment.findUnique).mockResolvedValueOnce(sampleRow as never);
+    txMock.assessment.update.mockResolvedValueOnce({
+      ...sampleRow,
+      isValidated: false,
+    });
+    const unvalidateRes = await request(app)
+      .patch('/api/v1/assessments/A0823')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ isValidated: false });
+    expect(unvalidateRes.status).toBe(200);
+    expect(unvalidateRes.body.data.assessment.isValidated).toBe(false);
+
+    vi.mocked(prisma.assessment.findUnique).mockResolvedValueOnce(sampleRow as never);
     vi.mocked(prisma.assessment.delete).mockResolvedValueOnce(sampleRow as never);
     const deleteRes = await request(app)
       .delete('/api/v1/assessments/A0823')

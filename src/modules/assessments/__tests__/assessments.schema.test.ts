@@ -191,6 +191,14 @@ describe('Assessments Zod Schemas', () => {
         laoshiNotes: 'Override laoshi',
       });
       expect(validUpdate.success).toBe(true);
+
+      const unvalidateOnly = updateAssessmentSchema.safeParse({
+        isValidated: false,
+      });
+      expect(unvalidateOnly.success).toBe(true);
+      if (unvalidateOnly.success) {
+        expect(unvalidateOnly.data.isValidated).toBe(false);
+      }
     });
   });
 

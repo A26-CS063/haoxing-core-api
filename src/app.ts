@@ -17,6 +17,8 @@ import faqRoutes from './modules/faq/faq.routes.js';
 import financeRoutes from './modules/finance/finance.routes.js';
 import publicRoutes from './modules/public/public.routes.js';
 import reviewsRoutes from './modules/reviews/reviews.routes.js';
+import analyticsRoutes from './modules/analytics/analytics.routes.js';
+import exportRoutes from './modules/export/export.routes.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { generalLimiter } from './middlewares/rateLimit.middleware.js';
 import { requestTelemetryMiddleware } from './middlewares/telemetry.middleware.js';
@@ -96,6 +98,10 @@ app.use('/api/v1/enrollments', enrollmentRoutes);
 app.use('/api/v1/finance', financeRoutes);
 app.use('/api/v1/reviews', reviewsRoutes);
 app.use('/api/v1/faq', faqRoutes);
+app.use('/api/v1/analytics', analyticsRoutes);
+app.use('/api/analytics', generalLimiter, analyticsRoutes);
+app.use('/api/v1/export', exportRoutes);
+app.use('/api/export', generalLimiter, exportRoutes);
 
 // Global Error Handler
 app.use(errorHandler);

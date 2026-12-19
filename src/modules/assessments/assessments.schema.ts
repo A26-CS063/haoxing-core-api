@@ -288,9 +288,15 @@ export const updateAssessmentSchema = z.preprocess(
       isValidated: z.boolean().optional(),
       reEvaluateAi: z.boolean().optional().default(false),
     })
-    .refine((data) => Object.values(data).some((value) => value !== undefined && value !== false), {
-      message: 'Minimal satu field harus diisi untuk pembaruan data penilaian',
-    })
+    .refine(
+      (data) =>
+        Object.entries(data).some(([key, value]) =>
+          key === 'reEvaluateAi' ? value === true : value !== undefined
+        ),
+      {
+        message: 'Minimal satu field harus diisi untuk pembaruan data penilaian',
+      }
+    )
 );
 
 export const assessmentQuerySchema = z.object({
