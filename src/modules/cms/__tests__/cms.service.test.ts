@@ -13,9 +13,11 @@ vi.mock('../../../config/cloudinary.js', () => ({
   isCloudinaryConfigured: vi.fn(),
   getCloudinaryUploadFolder: vi.fn((section: string) => `haoxing/cms/${section}`),
   uploadImageBufferToCloudinary: vi.fn(),
+  deleteImageFromCloudinary: vi.fn(),
 }));
 
 import {
+  deleteImageFromCloudinary,
   isCloudinaryConfigured,
   uploadImageBufferToCloudinary,
 } from '../../../config/cloudinary.js';
@@ -46,10 +48,17 @@ const sampleContent = {
     {
       id: 'zum',
       name: 'Zum Laoshi',
+      role: 'Alumni Sastra Cina',
       mode: 'offline' as const,
+      photoUrl: '',
       credentials: ['Alumni Sastra Cina'],
     },
   ],
+  brochures: [],
+  activities: [],
+  alumniStories: [],
+  testimonials: [],
+  faqs: [],
   contact: {
     address: 'Jl. Anyelir No.8, Tulungrejo, Pare, Kampung Inggris',
     whatsapp: '0857-8822-4741',
@@ -117,6 +126,7 @@ describe('CmsService', () => {
 
   it('uploadImage should upload buffer to Cloudinary folder and return metadata', async () => {
     const uploaded = {
+      imageUrl: 'https://res.cloudinary.com/demo/image/upload/v1/haoxing/cms/hero/img.png',
       url: 'https://res.cloudinary.com/demo/image/upload/v1/haoxing/cms/hero/img.png',
       publicId: 'haoxing/cms/hero/img',
       format: 'png',
@@ -147,5 +157,18 @@ describe('CmsService', () => {
     } satisfies Partial<CmsUploadError>);
 
     consoleSpy.mockRestore();
+  });
+
+  it('deleteImage should extract publicId from Cloudinary URL and delete image', async () => {
+    vi.mocked(isCloudinaryConfigured).mockReturnValueOnce(true);
+    vi.mocked(deleteImageFromCloudinary).mockResolvedValueOnce(true);
+
+    const res = await CmsService.deleteImage({
+      imageUrl:
+        'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto/v12345/haoxing/cms/hero/banner.webp',
+    });
+
+    expect(deleteImageFromCloudinary).toHaveBeenCalledWith('haoxing/cms/hero/banner');
+    expect(res).toEqual({ deleted: true, publicId: 'haoxing/cms/hero/banner' });
   });
 });

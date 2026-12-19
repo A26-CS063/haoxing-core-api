@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../../types/auth.types.js';
 import {
+  cmsDeleteImageSchema,
   cmsUploadBodySchema,
   MAX_CMS_BODY_BYTES,
   siteContentSchema,
@@ -25,7 +26,7 @@ export class CmsController {
     if (bodyBytes > MAX_CMS_BODY_BYTES) {
       res.status(413).json({
         success: false,
-        message: 'Ukuran body melebihi batas maksimum 100 KB',
+        message: 'Ukuran body melebihi batas maksimum 500 KB',
       });
       return;
     }
@@ -109,6 +110,45 @@ export class CmsController {
         success: true,
         message: 'Gambar berhasil diunggah',
         data: uploaded,
+      });
+    } catch (error) {
+      if (error instanceof CmsUploadError) {
+        res.status(error.statusCode).json({
+          success: false,
+          message: error.message,
+        });
+        return;
+      }
+
+      throw error;
+    }
+  }
+
+  static async deleteImage(req: AuthenticatedRequest, res: Response): Promise<void> {
+    if (!req.user?.userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Sesi pengguna tidak valid',
+      });
+      return;
+    }
+
+    const parsed = cmsDeleteImageSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({
+        success: false,
+        message: 'Validasi hapus gambar gagal',
+        errors: parsed.error.flatten().fieldErrors,
+      });
+      return;
+    }
+
+    try {
+      const result = await CmsService.deleteImage(parsed.data);
+      res.status(200).json({
+        success: true,
+        message: 'Gambar berhasil dihapus',
+        data: result,
       });
     } catch (error) {
       if (error instanceof CmsUploadError) {

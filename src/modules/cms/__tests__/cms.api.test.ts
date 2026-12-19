@@ -29,10 +29,12 @@ vi.mock('../../../config/cloudinary.js', () => ({
   isCloudinaryConfigured: vi.fn(),
   getCloudinaryUploadFolder: vi.fn((section: string) => `haoxing/cms/${section}`),
   uploadImageBufferToCloudinary: vi.fn(),
+  deleteImageFromCloudinary: vi.fn(),
 }));
 
 import app from '../../../app.js';
 import {
+  deleteImageFromCloudinary,
   isCloudinaryConfigured,
   uploadImageBufferToCloudinary,
 } from '../../../config/cloudinary.js';
@@ -80,10 +82,17 @@ const validSiteContent = {
     {
       id: 'zum',
       name: 'Zum Laoshi',
+      role: 'Alumni Sastra Cina',
       mode: 'offline' as const,
+      photoUrl: '',
       credentials: ['Alumni Sastra Cina'],
     },
   ],
+  brochures: [],
+  activities: [],
+  alumniStories: [],
+  testimonials: [],
+  faqs: [],
   contact: {
     address: 'Jl. Anyelir No.8, Tulungrejo, Pare, Kampung Inggris',
     whatsapp: '0857-8822-4741',
@@ -137,7 +146,7 @@ describe('CMS Public & Admin Endpoints', () => {
     expect(pemilikRes.status).toBe(200);
   });
 
-  it('PUT /api/v1/cms/content should return 400 on validation errors and 413 when body exceeds 100 KB', async () => {
+  it('PUT /api/v1/cms/content should return 400 on validation errors and 413 when body exceeds 500 KB', async () => {
     const badImageRes = await request(app)
       .put('/api/v1/cms/content')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -154,7 +163,7 @@ describe('CMS Public & Admin Endpoints', () => {
       ...validSiteContent,
       hero: {
         ...validSiteContent.hero,
-        subtitle: 'A'.repeat(110 * 1024),
+        subtitle: 'A'.repeat(510 * 1024),
       },
     };
     const oversizedRes = await request(app)
@@ -198,6 +207,7 @@ describe('CMS Public & Admin Endpoints', () => {
 
       vi.mocked(isCloudinaryConfigured).mockReturnValueOnce(true);
       vi.mocked(uploadImageBufferToCloudinary).mockResolvedValueOnce({
+        imageUrl: 'https://res.cloudinary.com/demo/image/upload/v1/haoxing/cms/hero/pemilik.png',
         url: 'https://res.cloudinary.com/demo/image/upload/v1/haoxing/cms/hero/pemilik.png',
         publicId: 'haoxing/cms/hero/pemilik',
         width: 1200,
@@ -295,8 +305,9 @@ describe('CMS Public & Admin Endpoints', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should return 201 and Cloudinary URL when admin uploads a valid image', async () => {
+    it('should return 201 and Cloudinary URL on /api/v1/cms/image and /upload, and support DELETE /image', async () => {
       const uploadedResult = {
+        imageUrl: 'https://res.cloudinary.com/demo/image/upload/v1/haoxing/cms/hero/banner.png',
         url: 'https://res.cloudinary.com/demo/image/upload/v1/haoxing/cms/hero/banner.png',
         publicId: 'haoxing/cms/hero/banner',
         format: 'png',
@@ -308,7 +319,7 @@ describe('CMS Public & Admin Endpoints', () => {
       vi.mocked(uploadImageBufferToCloudinary).mockResolvedValueOnce(uploadedResult);
 
       const res = await request(app)
-        .post('/api/v1/cms/upload')
+        .post('/api/v1/cms/image')
         .set('Authorization', `Bearer ${adminToken}`)
         .field('section', 'hero')
         .attach('image', validPngBytes, { filename: 'banner.png', contentType: 'image/png' });
@@ -318,6 +329,18 @@ describe('CMS Public & Admin Endpoints', () => {
         success: true,
         message: 'Gambar berhasil diunggah',
         data: uploadedResult,
+      });
+
+      vi.mocked(isCloudinaryConfigured).mockReturnValueOnce(true);
+      vi.mocked(deleteImageFromCloudinary).mockResolvedValueOnce(true);
+      const delRes = await request(app)
+        .delete('/api/v1/cms/image')
+        .set('Authorization', `Bearer ${pemilikToken}`)
+        .send({ publicId: 'haoxing/cms/hero/banner' });
+      expect(delRes.status).toBe(200);
+      expect(delRes.body.data).toEqual({
+        deleted: true,
+        publicId: 'haoxing/cms/hero/banner',
       });
     });
   });

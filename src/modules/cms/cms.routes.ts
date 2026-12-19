@@ -16,13 +16,28 @@ router.put(
   CmsController.putContent
 );
 
-// CMS image upload endpoint (Cloudinary; admin & pemilik allowed, laoshi rejected with 403)
+// CMS image upload endpoints (Cloudinary; admin & pemilik allowed, laoshi rejected with 403)
+router.post(
+  '/image',
+  authenticateJWT,
+  requireRole(['admin', 'pemilik']),
+  parseCmsImageUpload,
+  CmsController.uploadImage
+);
 router.post(
   '/upload',
   authenticateJWT,
   requireRole(['admin', 'pemilik']),
   parseCmsImageUpload,
   CmsController.uploadImage
+);
+
+// Optional CMS image deletion endpoint (Cloudinary)
+router.delete(
+  '/image',
+  authenticateJWT,
+  requireRole(['admin', 'pemilik']),
+  CmsController.deleteImage
 );
 
 export default router;

@@ -146,6 +146,8 @@ describe('Cloudinary Config Helper', () => {
       quality: 'auto',
     });
     expect(okResult).toEqual({
+      imageUrl:
+        'https://res.cloudinary.com/cloud-a/image/upload/f_auto,q_auto/v123/haoxing/cms/hero/test',
       url: 'https://res.cloudinary.com/cloud-a/image/upload/f_auto,q_auto/v123/haoxing/cms/hero/test',
       publicId: 'haoxing/cms/hero/test',
       format: 'webp',
@@ -179,6 +181,7 @@ describe('Cloudinary Config Helper', () => {
       quality: 'auto',
     });
     expect(noDimsResult).toEqual({
+      imageUrl: 'https://res.cloudinary.com/cloud-a/image/upload/v1/no-dims.webp',
       url: 'https://res.cloudinary.com/cloud-a/image/upload/v1/no-dims.webp',
       publicId: 'haoxing/cms/hero/no-dims',
       format: 'webp',

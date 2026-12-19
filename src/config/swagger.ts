@@ -1761,7 +1761,67 @@ export const swaggerSpec = {
           400: { description: 'Validasi isi website gagal' },
           401: { description: 'Token JWT tidak ada atau kedaluwarsa' },
           403: { description: 'Peran tidak diizinkan (laoshi ditolak)' },
-          413: { description: 'Ukuran body melebihi batas maksimum 100 KB' },
+          413: { description: 'Ukuran body melebihi batas maksimum 500 KB' },
+        },
+      },
+    },
+    '/api/v1/cms/image': {
+      post: {
+        summary: 'Unggah Gambar CMS ke Cloudinary (Admin / Pemilik)',
+        tags: ['CMS'],
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                required: ['image'],
+                properties: {
+                  image: {
+                    type: 'string',
+                    format: 'binary',
+                    description: 'File gambar (JPG, PNG, atau WebP, maksimal 4 MB)',
+                  },
+                  section: {
+                    type: 'string',
+                    enum: [
+                      'hero',
+                      'programs',
+                      'brochures',
+                      'tutors',
+                      'activities',
+                      'alumniStories',
+                      'testimonials',
+                      'general',
+                    ],
+                    default: 'hero',
+                    description: 'Subfolder tujuan di Cloudinary',
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: 'Gambar berhasil diunggah ke Cloudinary (mengembalikan imageUrl & url)',
+          },
+          400: { description: 'File gambar tidak ada, format tidak didukung, atau field salah' },
+          401: { description: 'Token JWT tidak ada atau kedaluwarsa' },
+          403: { description: 'Peran tidak diizinkan (laoshi ditolak)' },
+          413: { description: 'Ukuran gambar melebihi batas maksimum 4 MB' },
+        },
+      },
+      delete: {
+        summary: 'Hapus Gambar CMS dari Cloudinary (Admin / Pemilik)',
+        tags: ['CMS'],
+        security: [{ BearerAuth: [] }],
+        responses: {
+          200: { description: 'Gambar berhasil dihapus' },
+          400: { description: 'publicId atau imageUrl tidak valid' },
+          401: { description: 'Token JWT tidak ada atau kedaluwarsa' },
+          403: { description: 'Peran tidak diizinkan (laoshi ditolak)' },
         },
       },
     },

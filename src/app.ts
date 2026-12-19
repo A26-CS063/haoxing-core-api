@@ -49,6 +49,8 @@ app.use(
 );
 app.use(morgan('dev'));
 app.use(requestTelemetryMiddleware);
+// Allow up to 600kb JSON body on /api/v1/cms so CmsController can enforce its 500 KB limit cleanly
+app.use('/api/v1/cms', generalLimiter, express.json({ limit: '600kb' }), cmsRoutes);
 app.use(express.json({ limit: '100kb' }));
 app.use('/api/v1', generalLimiter);
 
@@ -93,7 +95,6 @@ app.use('/api/v1/assessments', assessmentRoutes);
 app.use('/api/v1/students', studentRoutes);
 app.use('/api/v1/programs', programRoutes);
 app.use('/api/v1/classes', classRoutes);
-app.use('/api/v1/cms', cmsRoutes);
 app.use('/api/v1/enrollments', enrollmentRoutes);
 app.use('/api/v1/finance', financeRoutes);
 app.use('/api/v1/reviews', reviewsRoutes);

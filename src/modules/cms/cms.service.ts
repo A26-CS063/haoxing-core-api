@@ -1,5 +1,6 @@
 import { Prisma } from '../../../generated/prisma/client.js';
 import {
+  deleteImageFromCloudinary,
   getCloudinaryUploadFolder,
   isCloudinaryConfigured,
   uploadImageBufferToCloudinary,
@@ -89,6 +90,57 @@ export class CmsService {
     } catch (error) {
       console.error('[ERROR] Cloudinary CMS image upload failed:', error);
       throw new CmsUploadError(502, 'Gagal mengunggah gambar ke layanan penyimpanan');
+    }
+  }
+
+  static extractCloudinaryPublicId(imageUrl: string): string | null {
+    try {
+      const parsed = new URL(imageUrl);
+      const marker = '/image/upload/';
+      const idx = parsed.pathname.indexOf(marker);
+      if (idx === -1) return null;
+
+      let tail = parsed.pathname.slice(idx + marker.length);
+      const segments = tail.split('/').filter(Boolean);
+      // Skip transformation/version segments before the folder path
+      const versionIdx = segments.findIndex((seg) => /^v\d+$/.test(seg));
+      if (versionIdx >= 0 && versionIdx + 1 < segments.length) {
+        tail = segments.slice(versionIdx + 1).join('/');
+      } else {
+        // Strip leading transformation segments (e.g. f_auto,q_auto)
+        const nonTransform = segments.filter((seg) => !seg.includes(',') && !seg.includes('_auto'));
+        tail = nonTransform.join('/');
+      }
+
+      const decoded = decodeURIComponent(tail).replace(/\.[a-zA-Z0-9]+$/, '');
+      return decoded || null;
+    } catch {
+      return null;
+    }
+  }
+
+  static async deleteImage(input: {
+    publicId?: string;
+    imageUrl?: string;
+  }): Promise<{ deleted: boolean; publicId: string }> {
+    if (!isCloudinaryConfigured()) {
+      throw new CmsUploadError(503, 'Layanan penyimpanan gambar Cloudinary belum dikonfigurasi');
+    }
+
+    const resolvedPublicId =
+      input.publicId?.trim() ||
+      (input.imageUrl ? this.extractCloudinaryPublicId(input.imageUrl) : null);
+
+    if (!resolvedPublicId) {
+      throw new CmsUploadError(400, 'Public ID atau URL gambar Cloudinary tidak valid');
+    }
+
+    try {
+      const deleted = await deleteImageFromCloudinary(resolvedPublicId);
+      return { deleted, publicId: resolvedPublicId };
+    } catch (error) {
+      console.error('[ERROR] Cloudinary CMS image delete failed:', error);
+      throw new CmsUploadError(502, 'Gagal menghapus gambar dari layanan penyimpanan');
     }
   }
 }

@@ -104,8 +104,11 @@ export function uploadImageBufferToCloudinary(
           quality: 'auto',
         });
 
+        const finalUrl = optimizedUrl || result.secure_url;
+
         resolve({
-          url: optimizedUrl || result.secure_url,
+          imageUrl: finalUrl,
+          url: finalUrl,
           publicId: result.public_id,
           format: result.format,
           bytes: result.bytes,
@@ -117,4 +120,13 @@ export function uploadImageBufferToCloudinary(
 
     uploadStream.end(buffer);
   });
+}
+
+export async function deleteImageFromCloudinary(publicId: string): Promise<boolean> {
+  const client = getCloudinaryClient();
+  const result = (await client.uploader.destroy(publicId, {
+    resource_type: 'image',
+  })) as { result?: string };
+
+  return result.result === 'ok' || result.result === 'not found';
 }

@@ -1,8 +1,18 @@
 import { z } from 'zod';
 
-export const MAX_CMS_BODY_BYTES = 100 * 1024;
+export const MAX_CMS_BODY_BYTES = 500 * 1024;
 export const MAX_CMS_IMAGE_BYTES = 4 * 1024 * 1024;
 export const ALLOWED_CMS_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const CMS_UPLOAD_SECTIONS = [
+  'hero',
+  'programs',
+  'brochures',
+  'tutors',
+  'activities',
+  'alumniStories',
+  'testimonials',
+  'general',
+] as const;
 
 export type AllowedCmsImageMimeType = (typeof ALLOWED_CMS_IMAGE_MIME_TYPES)[number];
 
@@ -47,7 +57,7 @@ function optionalIdField(label: string) {
     .optional();
 }
 
-function isValidSafeImageUrl(value: string): boolean {
+export function isValidSafeImageUrl(value: string): boolean {
   if (value === '') {
     return true;
   }
@@ -65,6 +75,34 @@ function isValidSafeImageUrl(value: string): boolean {
   return lower.startsWith('https://') || value.startsWith('/');
 }
 
+function optionalSafeImageUrl(label: string) {
+  return z
+    .string({ message: `${label} harus berupa teks` })
+    .trim()
+    .max(2048, `${label} terlalu panjang`)
+    .refine(isPlainText, {
+      message: `${label} harus berupa teks biasa, bukan HTML`,
+    })
+    .refine(isValidSafeImageUrl, {
+      message: `${label} harus kosong, diawali https://, atau diawali /`,
+    })
+    .default('');
+}
+
+function requiredSafeImageUrl(label: string) {
+  return z
+    .string({ message: `${label} wajib diisi` })
+    .trim()
+    .min(1, `${label} wajib diisi`)
+    .max(2048, `${label} terlalu panjang`)
+    .refine(isPlainText, {
+      message: `${label} harus berupa teks biasa, bukan HTML`,
+    })
+    .refine(isValidSafeImageUrl, {
+      message: `${label} harus diawali https:// atau /`,
+    });
+}
+
 const heroSchema = z
   .object({
     eyebrow: optionalPlainText('Eyebrow hero', 80),
@@ -77,17 +115,7 @@ const heroSchema = z
       })
       .max(5, 'Highlights hero maksimal 5 item')
       .default([]),
-    imageUrl: z
-      .string({ message: 'URL gambar hero harus berupa teks' })
-      .trim()
-      .max(2048, 'URL gambar hero terlalu panjang')
-      .refine(isPlainText, {
-        message: 'URL gambar hero harus berupa teks biasa, bukan HTML',
-      })
-      .refine(isValidSafeImageUrl, {
-        message: 'URL gambar hero harus kosong, diawali https://, atau diawali /',
-      })
-      .default(''),
+    imageUrl: optionalSafeImageUrl('URL gambar hero'),
   })
   .strict();
 
@@ -108,19 +136,74 @@ const cmsProgramSchema = z
   })
   .strict();
 
+const cmsBrochureSchema = z
+  .object({
+    id: optionalIdField('ID brosur'),
+    title: requiredPlainText('Judul brosur', 100),
+    subtitle: optionalPlainText('Subjudul brosur', 250),
+    imageUrl: requiredSafeImageUrl('URL gambar brosur'),
+    filename: optionalPlainText('Nama file brosur', 120),
+  })
+  .strict();
+
 const cmsTutorSchema = z
   .object({
     id: optionalIdField('ID pengajar'),
     name: requiredPlainText('Nama pengajar', 80),
+    role: optionalPlainText('Peran pengajar', 120),
     mode: z.enum(['online', 'offline'], {
       message: 'Mode pengajar hanya boleh bernilai online atau offline',
     }),
+    photoUrl: optionalSafeImageUrl('URL foto pengajar'),
     credentials: z
       .array(requiredPlainText('Kredensial pengajar', 120), {
         message: 'Kredensial pengajar harus berupa array teks',
       })
       .max(6, 'Kredensial pengajar maksimal 6 item')
       .default([]),
+  })
+  .strict();
+
+const cmsActivitySchema = z
+  .object({
+    id: optionalIdField('ID kegiatan'),
+    title: requiredPlainText('Judul kegiatan', 100),
+    caption: optionalPlainText('Keterangan kegiatan', 250),
+    imageUrl: optionalSafeImageUrl('URL gambar kegiatan'),
+  })
+  .strict();
+
+const cmsAlumniStorySchema = z
+  .object({
+    id: optionalIdField('ID cerita alumni'),
+    name: requiredPlainText('Nama alumni', 80),
+    achievement: optionalPlainText('Pencapaian alumni', 120),
+    quote: optionalPlainText('Kutipan alumni', 400),
+    coverImageUrl: optionalSafeImageUrl('URL gambar sampul alumni'),
+    slides: z
+      .array(requiredSafeImageUrl('URL slide alumni'), {
+        message: 'Slides alumni harus berupa array URL',
+      })
+      .max(12, 'Slides alumni maksimal 12 URL')
+      .default([]),
+  })
+  .strict();
+
+const cmsTestimonialSchema = z
+  .object({
+    id: optionalIdField('ID testimoni'),
+    name: requiredPlainText('Nama pemberi testimoni', 80),
+    roleOrProgram: optionalPlainText('Peran atau program testimoni', 100),
+    quote: optionalPlainText('Isi testimoni', 400),
+    imageUrl: optionalSafeImageUrl('URL gambar testimoni'),
+  })
+  .strict();
+
+const cmsFaqSchema = z
+  .object({
+    id: optionalIdField('ID FAQ'),
+    question: requiredPlainText('Pertanyaan FAQ', 200),
+    answer: requiredPlainText('Jawaban FAQ', 1000),
   })
   .strict();
 
@@ -166,11 +249,41 @@ export const siteContentSchema = z
       })
       .max(12, 'Daftar program maksimal 12 item')
       .default([]),
+    brochures: z
+      .array(cmsBrochureSchema, {
+        message: 'Daftar brosur harus berupa array',
+      })
+      .max(12, 'Daftar brosur maksimal 12 item')
+      .default([]),
     tutors: z
       .array(cmsTutorSchema, {
         message: 'Daftar pengajar harus berupa array',
       })
       .max(24, 'Daftar pengajar maksimal 24 item')
+      .default([]),
+    activities: z
+      .array(cmsActivitySchema, {
+        message: 'Daftar kegiatan harus berupa array',
+      })
+      .max(24, 'Daftar kegiatan maksimal 24 item')
+      .default([]),
+    alumniStories: z
+      .array(cmsAlumniStorySchema, {
+        message: 'Daftar cerita alumni harus berupa array',
+      })
+      .max(12, 'Daftar cerita alumni maksimal 12 item')
+      .default([]),
+    testimonials: z
+      .array(cmsTestimonialSchema, {
+        message: 'Daftar testimoni harus berupa array',
+      })
+      .max(24, 'Daftar testimoni maksimal 24 item')
+      .default([]),
+    faqs: z
+      .array(cmsFaqSchema, {
+        message: 'Daftar FAQ harus berupa array',
+      })
+      .max(20, 'Daftar FAQ maksimal 20 item')
       .default([]),
     contact: contactSchema,
   })
@@ -181,14 +294,26 @@ export type SiteContentInput = z.infer<typeof siteContentSchema>;
 export const cmsUploadBodySchema = z
   .object({
     section: z
-      .enum(['hero', 'programs', 'tutors', 'general'], {
-        message: 'Section upload hanya boleh bernilai hero, programs, tutors, atau general',
+      .enum(CMS_UPLOAD_SECTIONS, {
+        message:
+          'Section upload hanya boleh bernilai hero, programs, brochures, tutors, activities, alumniStories, testimonials, atau general',
       })
       .default('hero'),
   })
   .strict();
 
 export type CmsUploadBodyInput = z.infer<typeof cmsUploadBodySchema>;
+
+export const cmsDeleteImageSchema = z
+  .object({
+    publicId: z.string().trim().min(1, 'publicId tidak boleh kosong').optional(),
+    imageUrl: z.string().trim().min(1, 'imageUrl tidak boleh kosong').optional(),
+  })
+  .refine((data) => Boolean(data.publicId || data.imageUrl), {
+    message: 'Wajib mengisi publicId atau imageUrl gambar yang akan dihapus',
+  });
+
+export type CmsDeleteImageInput = z.infer<typeof cmsDeleteImageSchema>;
 
 export function normalizeImageMimeType(mimeType: string): string {
   const lower = mimeType.toLowerCase().trim();

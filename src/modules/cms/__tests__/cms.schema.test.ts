@@ -61,6 +61,67 @@ describe('CMS SiteContent Zod Schema', () => {
     ).toBe(true);
   });
 
+  it('should validate all 8 CMS sections (brochures, activities, alumniStories, testimonials, faqs) and new upload sections', () => {
+    const fullDoc = siteContentSchema.safeParse({
+      ...validPayload,
+      brochures: [
+        {
+          id: 'brosur-1',
+          title: 'Brosur 1',
+          subtitle: 'Ringkasan',
+          imageUrl: 'https://cdn.haoxing.id/b1.webp',
+          filename: 'b1.webp',
+        },
+      ],
+      activities: [
+        {
+          id: 'keg-1',
+          title: 'Kelas Speaking',
+          caption: 'Latihan harian',
+          imageUrl: '/assets/k1.webp',
+        },
+      ],
+      alumniStories: [
+        {
+          id: 'al-1',
+          name: 'Diyah',
+          achievement: 'Beasiswa China',
+          quote: 'Berani ngobrol langsung',
+          coverImageUrl: 'https://cdn.haoxing.id/al.webp',
+          slides: ['https://cdn.haoxing.id/s1.webp'],
+        },
+      ],
+      testimonials: [
+        {
+          id: 't-1',
+          name: 'Rina',
+          roleOrProgram: 'HSK 2',
+          quote: 'Laoshi sabar',
+          imageUrl: '',
+        },
+      ],
+      faqs: [
+        {
+          id: 'faq-1',
+          question: 'Cara daftar?',
+          answer: 'Hubungi admin via WhatsApp',
+        },
+      ],
+    });
+    expect(fullDoc.success).toBe(true);
+
+    const brochureMissingImg = siteContentSchema.safeParse({
+      ...validPayload,
+      brochures: [{ title: 'Brosur Tanpa Gambar', imageUrl: '' }],
+    });
+    expect(brochureMissingImg.success).toBe(false);
+
+    expect(cmsUploadBodySchema.parse({ section: 'alumniStories' })).toEqual({
+      section: 'alumniStories',
+    });
+    expect(cmsUploadBodySchema.parse({ section: 'brochures' })).toEqual({ section: 'brochures' });
+  });
+
   it('should reject unsafe hero.imageUrl protocols (http://, javascript:, data:, //)', () => {
     for (const unsafeUrl of [
       'http://example.com/a.png',
